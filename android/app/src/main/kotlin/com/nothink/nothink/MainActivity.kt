@@ -5,12 +5,17 @@ import android.content.ComponentName
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import io.flutter.embedding.android.FlutterActivity
+import android.view.WindowManager.LayoutParams.FLAG_SECURE
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-/** The other end of `AndroidBridge` in the Dart code. */
-class MainActivity : FlutterActivity() {
+/**
+ * The other end of `AndroidBridge` in the Dart code.
+ *
+ * The fingerprint prompt of local_auth only works in a FragmentActivity.
+ */
+class MainActivity : FlutterFragmentActivity() {
     private var channel: MethodChannel? = null
     private var launchAction: Map<String, String>? = null
 
@@ -39,6 +44,10 @@ class MainActivity : FlutterActivity() {
                     }
                     "updateWidget" -> {
                         AnswersWidget.save(this@MainActivity, call.arguments as String)
+                        result.success(null)
+                    }
+                    "setPrivate" -> {
+                        window.setFlags(if (call.arguments as Boolean) FLAG_SECURE else 0, FLAG_SECURE)
                         result.success(null)
                     }
                     "requestAddWidget" -> result.success(requestAddWidget())

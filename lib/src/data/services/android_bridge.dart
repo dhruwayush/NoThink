@@ -44,6 +44,11 @@ class AndroidBridge {
     if (isSupported) await _channel.invokeMethod<void>('updateWidget', json);
   }
 
+  /// Keeps the app out of screenshots and the list of recent apps.
+  Future<void> setPrivate(bool isPrivate) async {
+    if (isSupported) await _channel.invokeMethod<void>('setPrivate', isPrivate);
+  }
+
   /// Asks Android to offer the widget. Returns false if the launcher can't.
   Future<bool> requestAddWidget() async =>
       isSupported && (await _channel.invokeMethod<bool>('requestAddWidget') ?? false);

@@ -6,7 +6,7 @@ part of 'memory_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$memoriesHash() => r'b906c19517b10c233ec62939e487ff214580a03c';
+String _$memoriesHash() => r'c7af52715696e368be85e5d5243f73d30251c2e2';
 
 /// See also [Memories].
 @ProviderFor(Memories)

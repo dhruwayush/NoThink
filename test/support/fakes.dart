@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:nothink/src/data/services/android_bridge.dart';
+import 'package:nothink/src/data/services/backup_files.dart';
+import 'package:nothink/src/data/services/device_auth.dart';
 import 'package:nothink/src/data/services/open_router_service.dart';
 import 'package:nothink/src/data/services/reminder_service.dart';
 import 'package:nothink/src/data/services/voice_input.dart';
@@ -150,6 +153,44 @@ class FakeAndroidBridge implements AndroidBridge {
   Future<void> updateWidget(String json) async => widgetJson = json;
   @override
   Future<bool> requestAddWidget() async => false;
+
+  bool? isPrivate;
+  @override
+  Future<void> setPrivate(bool isPrivate) async => this.isPrivate = isPrivate;
+}
+
+class FakeDeviceAuth implements DeviceAuth {
+  AuthResult result = AuthResult.confirmed;
+  int asked = 0;
+
+  /// Set to keep the prompt open until it completes.
+  Completer<void>? prompt;
+
+  @override
+  bool get isSupported => true;
+  @override
+  Future<AuthResult> confirm(String reason) async {
+    asked++;
+    await prompt?.future;
+    return result;
+  }
+}
+
+class FakeBackupFiles implements BackupFiles {
+  Uint8List? file;
+  String? name;
+  bool cancel = false;
+
+  @override
+  Future<bool> save(String name, Uint8List bytes) async {
+    if (cancel) return false;
+    this.name = name;
+    file = bytes;
+    return true;
+  }
+
+  @override
+  Future<Uint8List?> open() async => cancel ? null : file;
 }
 
 class FakeReminderService implements ReminderService {

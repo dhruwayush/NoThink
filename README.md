@@ -6,6 +6,8 @@ Save decisions and details once, then get them back without thinking. Everything
 - **Several answers.** They take turns, or get picked at random.
 - **Right time.** A lunch decision comes first at lunchtime.
 - **Reminders** for dates such as birthdays.
+- **Lock:** open it with a fingerprint, face or the phone's PIN. Off until turned on in Settings.
+- **Backup:** save everything to a file and restore it on another phone. The file isn't encrypted.
 - **Android only:** a home screen widget, and saving text from any app's share menu.
 
 ## Getting Started

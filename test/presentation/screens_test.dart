@@ -1,16 +1,20 @@
+import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
-import 'package:nothink/src/core/theme/app_theme.dart';
+import 'package:nothink/src/app.dart';
+import 'package:nothink/src/data/services/device_auth.dart';
+import 'package:nothink/src/logic/backup.dart';
 import 'package:nothink/src/logic/choices.dart';
 import 'package:nothink/src/data/services/android_bridge.dart';
 import 'package:nothink/src/presentation/providers/ai_suggestion_provider.dart';
 import 'package:nothink/src/presentation/providers/device_providers.dart';
+import 'package:nothink/src/presentation/providers/lock_provider.dart';
 import 'package:nothink/src/presentation/providers/repositories_provider.dart';
 import 'package:nothink/src/presentation/providers/settings_provider.dart';
-import 'package:nothink/src/presentation/screens/home_screen.dart';
 
 import '../support/fakes.dart';
 
@@ -20,18 +24,22 @@ void main() {
   late FakeAndroidBridge android;
   late FakeReminderService reminders;
   late FakeVoiceInput voice;
+  late FakeDeviceAuth auth;
+  late FakeBackupFiles files;
   late DateTime now;
 
   setUp(() {
     android = FakeAndroidBridge();
     reminders = FakeReminderService();
     voice = FakeVoiceInput();
+    auth = FakeDeviceAuth();
+    files = FakeBackupFiles();
     now = DateTime(2025, 6, 10, 8); // Morning, so "Lunch" isn't due yet
     decisions = FakeDecisionRepository([decision('Lunch', choice: 'Dal', category: 'Food', reuseCount: 2)]);
     memories = FakeMemoryRepository([memory('Gate', '1234')]);
   });
 
-  Future<void> start(WidgetTester tester, {Size size = const Size(390, 844), double textScale = 1}) async {
+  Future<void> start(WidgetTester tester, {Size size = const Size(390, 844), double textScale = 1, bool locked = false}) async {
     tester.view
       ..physicalSize = size
       ..devicePixelRatio = 1;
@@ -40,6 +48,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearAllTestValues);
     final settings = (await tester.runAsync(() => Hive.openBox('settings', bytes: Uint8List(0))))!;
     addTearDown(() => tester.runAsync(settings.close));
+    if (locked) await tester.runAsync(() => settings.put('app_lock', true));
 
     await tester.pumpWidget(ProviderScope(
       overrides: [
@@ -50,9 +59,11 @@ void main() {
         androidBridgeProvider.overrideWithValue(android),
         reminderServiceProvider.overrideWithValue(reminders),
         voiceInputProvider.overrideWithValue(voice),
+        deviceAuthProvider.overrideWithValue(auth),
+        backupFilesProvider.overrideWithValue(files),
         clockProvider.overrideWithValue(() => now),
       ],
-      child: MaterialApp(theme: AppTheme.darkTheme, home: const HomeScreen()),
+      child: const NoThinkApp(),
     ));
     await tester.pumpAndSettle();
   }
@@ -90,7 +101,7 @@ void main() {
     testWidgets('the AI suggestion follows the saved answers', (tester) async {
       await start(tester);
       await tap(tester, find.byTooltip('Settings'));
-      await tap(tester, find.byType(Switch));
+      await tap(tester, find.text('AI suggestions'));
       await tester.pageBack();
       await tester.pumpAndSettle();
       await search(tester, 'what should I have for lunch');
@@ -494,18 +505,188 @@ void main() {
     expect(tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex, 0);
   });
 
-  testWidgets('settings copies all data as JSON', (tester) async {
-    String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
-      return null;
+  group('backup', () {
+    Future<void> open(WidgetTester tester, String label) async {
+      await tap(tester, find.byTooltip('Settings'));
+      await tester.scrollUntilVisible(find.text(label), 100, scrollable: find.byType(Scrollable).last);
+      await tap(tester, find.text(label));
+    }
+
+    testWidgets('a backup restores everything on an empty phone', (tester) async {
+      memories.items['Gate'] = memory('Gate', '1234', tags: ['Home'], remindOn: DateTime(2026, 3, 4));
+      await start(tester);
+      await open(tester, 'Back up');
+      expect(find.textContaining('Anyone who opens the file can read it'), findsOneWidget);
+      await tap(tester, find.text('Choose where'));
+      expect(files.name, 'nothink-backup-2025-06-10.json');
+      expect(find.text('Last backed up 10 Jun 2025'), findsOneWidget);
+
+      // The message covers the last setting for a moment.
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      final before = (Map.of(decisions.items), Map.of(memories.items));
+      await tester.scrollUntilVisible(find.text('Delete everything'), 100, scrollable: find.byType(Scrollable).last);
+      await tap(tester, find.text('Delete everything'));
+      await tap(tester, find.widgetWithText(TextButton, 'Delete everything'));
+      expect(decisions.items, isEmpty);
+
+      await tap(tester, find.text('Restore'));
+      expect(find.textContaining('Adds 1 decision and 1 memory from 10 Jun 2025'), findsOneWidget);
+      await tap(tester, find.widgetWithText(TextButton, 'Restore'));
+      expect(decisions.items, before.$1);
+      expect(memories.items, before.$2);
+      expect(reminders.permissionRequests, 1);
+      expect(reminders.synced, hasLength(1));
     });
-    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
-    await start(tester);
-    await tap(tester, find.byTooltip('Settings'));
-    await tester.scrollUntilVisible(find.text('Copy all data'), 100, scrollable: find.byType(Scrollable).last);
-    await tap(tester, find.text('Copy all data'));
-    expect(copied, allOf(contains('"Dal"'), contains('"1234"')));
+
+    testWidgets('restoring never changes what is already there', (tester) async {
+      files.file = utf8.encode(Backup(
+        decisions: [decision('Lunch', choice: 'Old answer'), decision('Dinner')],
+        memories: const [],
+      ).encode());
+      await start(tester);
+      await open(tester, 'Restore');
+      await tap(tester, find.widgetWithText(TextButton, 'Restore'));
+      expect(decisions.items['Lunch']!.finalChoice, 'Dal');
+      expect(decisions.items, contains('Dinner'));
+      expect(find.text('Restored 1 item'), findsOneWidget);
+      await tap(tester, find.text('Restore'));
+      expect(find.textContaining('Nothing to restore'), findsOneWidget);
+    });
+
+    testWidgets('a wrong file or a cancelled picker changes nothing', (tester) async {
+      files.file = utf8.encode('holiday photos');
+      await start(tester);
+      await open(tester, 'Restore');
+      expect(find.textContaining("isn't a NoThink backup"), findsOneWidget);
+      files.cancel = true;
+      await tap(tester, find.text('Restore'));
+      await tap(tester, find.text('Back up'));
+      await tap(tester, find.text('Choose where'));
+      expect(find.text('Not backed up yet'), findsOneWidget);
+      expect((decisions.items.length, memories.items.length), (1, 1));
+    });
+  });
+
+  group('lock', () {
+    Future<void> leaveFor(WidgetTester tester, Duration absence) async {
+      for (final state in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      now = now.add(absence);
+      for (final state in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    final lockScreen = find.text('NoThink is locked');
+
+    testWidgets('can only be turned on and off by the owner', (tester) async {
+      await start(tester);
+      await tap(tester, find.byTooltip('Settings'));
+      bool isOn() => tester.widget<Switch>(find.byType(Switch).first).value;
+
+      auth.result = AuthResult.notSetUp;
+      await tap(tester, find.text('Lock NoThink'));
+      expect(find.textContaining('Set up a fingerprint or PIN'), findsOneWidget);
+      expect(isOn(), isFalse);
+
+      auth.result = AuthResult.confirmed;
+      await tap(tester, find.text('Lock NoThink'));
+      expect((isOn(), android.isPrivate), (true, true));
+
+      auth.result = AuthResult.failed;
+      await tap(tester, find.text('Lock NoThink'));
+      expect(isOn(), isTrue);
+
+      auth.result = AuthResult.confirmed;
+      await tap(tester, find.text('Lock NoThink'));
+      expect((isOn(), android.isPrivate), (false, false));
+    });
+
+    testWidgets('shows nothing until unlocked', (tester) async {
+      auth.result = AuthResult.failed;
+      await start(tester, locked: true);
+      expect(lockScreen, findsOneWidget);
+      expect(find.text('Dal'), findsNothing);
+      expect(auth.asked, 1); // Asked by itself, once
+
+      await tap(tester, find.text('Unlock'));
+      expect(lockScreen, findsOneWidget);
+      auth.result = AuthResult.confirmed;
+      await tap(tester, find.text('Unlock'));
+      expect(lockScreen, findsNothing);
+      expect(find.text('Dal'), findsOneWidget);
+    });
+
+    testWidgets('comes back after time away, but not after a quick switch', (tester) async {
+      await start(tester, locked: true);
+      expect(lockScreen, findsNothing);
+      auth.result = AuthResult.failed;
+      await leaveFor(tester, const Duration(seconds: 20));
+      expect(lockScreen, findsNothing);
+      await leaveFor(tester, const Duration(seconds: 40));
+      expect(lockScreen, findsOneWidget);
+    });
+
+    testWidgets('turning the clock back does not get around it', (tester) async {
+      await start(tester, locked: true);
+      auth.result = AuthResult.failed;
+      await leaveFor(tester, const Duration(hours: -2));
+      expect(lockScreen, findsOneWidget);
+    });
+
+    testWidgets('a slow PIN entry still unlocks', (tester) async {
+      auth.prompt = Completer();
+      await start(tester, locked: true);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      now = now.add(const Duration(minutes: 2));
+      auth.prompt!.complete();
+      await tester.pump();
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(lockScreen, findsNothing);
+      expect(auth.asked, 1);
+    });
+
+    testWidgets('keeps half-written text, and back does not touch it', (tester) async {
+      await start(tester, locked: true);
+      await tap(tester, find.text('Add memory'));
+      await tester.enterText(find.byType(TextFormField).at(0), 'Half written');
+      auth.result = AuthResult.failed;
+      await leaveFor(tester, const Duration(minutes: 5));
+      expect(find.text('Half written'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      auth.result = AuthResult.confirmed;
+      await tap(tester, find.text('Unlock'));
+      expect(find.text('Half written'), findsOneWidget);
+    });
+
+    testWidgets('the microphone waits until unlocked', (tester) async {
+      auth.result = AuthResult.failed;
+      android.waiting = const LaunchAction(LaunchActionType.voice);
+      await start(tester, locked: true);
+      expect(android.waiting, isNotNull);
+      auth.result = AuthResult.confirmed;
+      await tap(tester, find.text('Unlock'));
+      expect(find.byTooltip('Stop listening'), findsOneWidget);
+    });
+
+    testWidgets('gives way if the phone no longer has a screen lock', (tester) async {
+      auth.result = AuthResult.notSetUp;
+      await start(tester, locked: true);
+      expect(lockScreen, findsNothing);
+      expect(android.isPrivate, isFalse);
+    });
+
+    testWidgets('fits a small phone with large text', (tester) async {
+      auth.result = AuthResult.failed;
+      await start(tester, locked: true, size: const Size(320, 420), textScale: 2);
+      expect(find.text('Unlock'), findsOneWidget);
+    });
   });
 
   // Overflowing layouts fail a widget test by themselves.

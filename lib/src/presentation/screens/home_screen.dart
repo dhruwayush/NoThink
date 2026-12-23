@@ -4,6 +4,7 @@ import '../../data/services/android_bridge.dart';
 import '../../logic/quick_add.dart';
 import '../providers/decision_provider.dart';
 import '../providers/device_providers.dart';
+import '../providers/lock_provider.dart';
 import '../providers/memory_provider.dart';
 import '../widgets/common.dart';
 import 'insights_tab.dart';
@@ -46,7 +47,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // It may be a different part of the day by now.
-    if (state == AppLifecycleState.resumed) ref.invalidate(nowProvider);
+    if (state != AppLifecycleState.resumed) return;
+    ref.invalidate(nowProvider);
+    _handleLaunchAction();
   }
 
   void _select(int tab) {
@@ -55,6 +58,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   }
 
   Future<void> _handleLaunchAction() async {
+    // Waits for the lock, or the microphone would start behind it. This runs
+    // again when the app comes to the front and when it's unlocked.
+    if (!isAppShown || ref.read(lockProvider)) return;
     final action = await ref.read(androidBridgeProvider).takeLaunchAction();
     if (action == null || !mounted) return;
     switch (action.type) {
@@ -91,6 +97,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   Widget build(BuildContext context) {
     ref.watch(widgetSyncProvider);
     ref.watch(reminderSyncProvider);
+    ref.listen(lockProvider, (_, isLocked) {
+      // The search box can't get the focus until the lock screen is gone.
+      if (!isLocked) WidgetsBinding.instance.addPostFrameCallback((_) => _handleLaunchAction());
+    });
     return PopScope(
       // Back returns to the first tab before leaving the app.
       canPop: _tab == 0,

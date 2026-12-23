@@ -1,16 +1,25 @@
 import 'dart:convert';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/services/android_bridge.dart';
+import '../../data/services/backup_files.dart';
 import '../../data/services/reminder_service.dart';
 import '../../data/services/voice_input.dart';
 import '../../domain/models/decision.dart';
 import '../../logic/for_now.dart';
 import 'decision_provider.dart';
 import 'memory_provider.dart';
+import 'settings_provider.dart';
 
 final androidBridgeProvider = Provider<AndroidBridge>((ref) => AndroidBridge());
 final reminderServiceProvider = Provider<ReminderService>((ref) => ReminderService());
 final voiceInputProvider = Provider<VoiceInput>((ref) => VoiceInput());
+final backupFilesProvider = Provider<BackupFiles>((ref) => BackupFiles());
+
+/// Whether the app is in front of the user. Null means Android hasn't said yet
+/// that it isn't.
+bool get isAppShown =>
+    (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) == AppLifecycleState.resumed;
 
 /// Replaced in tests.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
@@ -42,6 +51,12 @@ final widgetSyncProvider = Provider.autoDispose<void>((ref) {
 final reminderSyncProvider = Provider.autoDispose<void>((ref) {
   final memories = ref.watch(memoriesProvider).valueOrNull;
   if (memories != null) ref.read(reminderServiceProvider).sync(memories).ignore();
+});
+
+/// Hides the app's contents from other places on the phone while it has a lock.
+final screenPrivacyProvider = Provider.autoDispose<void>((ref) {
+  final isPrivate = ref.watch(settingsProvider.select((s) => s.appLock));
+  ref.read(androidBridgeProvider).setPrivate(isPrivate).ignore();
 });
 
 /// The widget's schedule in the form the Android side reads.

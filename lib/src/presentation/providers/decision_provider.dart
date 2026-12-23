@@ -18,6 +18,14 @@ class Decisions extends _$Decisions {
     ref.invalidateSelf();
   }
 
+  Future<void> addAll(List<Decision> decisions) async {
+    final repo = ref.read(decisionRepositoryProvider);
+    for (final decision in decisions) {
+      await repo.saveDecision(decision);
+    }
+    ref.invalidateSelf();
+  }
+
   Future<void> updateDecision(Decision decision) async {
     final repo = ref.read(decisionRepositoryProvider);
     await repo.updateDecision(decision);
