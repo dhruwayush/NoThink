@@ -4,229 +4,83 @@ import 'package:uuid/uuid.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/models/context_memory.dart';
 import '../providers/memory_provider.dart';
+import '../widgets/common.dart';
+import '../widgets/entry_form.dart';
 
 class AddMemoryScreen extends ConsumerStatefulWidget {
-  const AddMemoryScreen({super.key});
+  final String initialPrompt;
+  const AddMemoryScreen({super.key, this.initialPrompt = ''});
 
   @override
   ConsumerState<AddMemoryScreen> createState() => _AddMemoryScreenState();
 }
 
 class _AddMemoryScreenState extends ConsumerState<AddMemoryScreen> {
-  final _entityNameController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  late final _nameController = TextEditingController(text: widget.initialPrompt);
   final _memoryController = TextEditingController();
-  // ignore: unused_field
-  final String _entityType = 'person'; // Defaulting to person for UI simplicity in this redesign
+  final _tagOptions = ['Home', 'Work', 'People'];
+  final _tags = <String>{};
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _memoryController.dispose();
+    super.dispose();
+  }
 
   void _save() {
-    if (_entityNameController.text.isEmpty || _memoryController.text.isEmpty) return;
-
-    final memory = ContextMemory(
-      id: const Uuid().v4(),
-      userId: 'current_user',
-      entityType: _entityType,
-      entityName: _entityNameController.text,
-      memory: _memoryController.text,
-      createdAt: DateTime.now(),
-    );
-
-    ref.read(memoriesProvider.notifier).addMemory(memory);
+    ref.read(memoriesProvider.notifier).addMemory(ContextMemory(
+          id: const Uuid().v4(),
+          userId: 'current_user',
+          entityType: 'person', // Not asked for or shown anywhere yet
+          entityName: _nameController.text.trim(),
+          memory: _memoryController.text.trim(),
+          tags: _tags.toList(),
+          createdAt: DateTime.now(),
+        ));
+    showMessage(context, 'Memory saved');
     Navigator.of(context).pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundDark,
-      // Custom App Bar Layout
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const CircleAvatar(
-                      backgroundColor: Colors.white12,
-                      child: Icon(Icons.close, color: Colors.white),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  const Text(
-                    "New Memory", 
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)
-                  ),
-                ],
-              ),
-            ),
-            
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Entity Section
-                    Row(
-                      children: [
-                        const Icon(Icons.person_pin, color: AppTheme.primary, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          "Entity",
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceDark,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: TextField(
-                        controller: _entityNameController,
-                        style: const TextStyle(fontSize: 18, color: Colors.white),
-                        decoration: InputDecoration(
-                           hintText: "Who or what is this about? (e.g. Rohit, Gym)",
-                           hintStyle: const TextStyle(color: AppTheme.textSlate400),
-                           border: InputBorder.none,
-                           contentPadding: const EdgeInsets.all(20),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Memory Section
-                    Row(
-                      children: [
-                         const Icon(Icons.sticky_note_2, color: AppTheme.primary, size: 20),
-                         const SizedBox(width: 8),
-                         Text(
-                           "Memory",
-                           style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
-                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                     Container(
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceDark,
-                        borderRadius: BorderRadius.circular(16),
-                         boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                       child: TextField(
-                        controller: _memoryController,
-                        maxLines: 8,
-                        style: const TextStyle(fontSize: 16, color: Colors.white),
-                        decoration: InputDecoration(
-                           hintText: "What specific details do you need to remember? Context is key.",
-                           hintStyle: const TextStyle(color: AppTheme.textSlate400),
-                           border: InputBorder.none,
-                           contentPadding: const EdgeInsets.all(20),
-                        ),
-                    ),
-                     ),
-                    const SizedBox(height: 24),
-
-                    // Tags Section (Visual only)
-                    Row(
-                      children: [
-                        const Icon(Icons.label, color: AppTheme.primary, size: 18),
-                        const SizedBox(width: 8),
-                        Text("Tags", style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold, color: Colors.white)),
-                        const SizedBox(width: 8),
-                        Text("(Optional)", style: TextStyle(color: AppTheme.textSlate400, fontSize: 12)),
-                      ],
-                    ),
-                     const SizedBox(height: 12),
-                     SingleChildScrollView(
-                       scrollDirection: Axis.horizontal,
-                       child: Row(
-                         children: [
-                           // Add Tag Input Placeholder
-                           Container(
-                             width: 150,
-                             padding: const EdgeInsets.symmetric(horizontal: 12),
-                             decoration: BoxDecoration(
-                               color: AppTheme.surfaceDark,
-                               borderRadius: BorderRadius.circular(12),
-                             ),
-                             child: TextField(
-                               decoration: InputDecoration(
-                                 icon: Icon(Icons.tag, color: AppTheme.textSlate400, size: 20),
-                                 hintText: "Add tag...",
-                                 border: InputBorder.none,
-                                 fillColor: Colors.transparent, // override theme
-                                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                               ),
-                             ),
-                           ),
-                           const SizedBox(width: 12),
-                           _TagChip(label: "#work"),
-                           const SizedBox(width: 8),
-                           _TagChip(label: "#ideas"),
-                           const SizedBox(width: 8),
-                           _TagChip(label: "#people"),
-                         ],
-                       ),
-                     ),
-                     const SizedBox(height: 100), // Space for FAB
-                  ],
-                ),
-              ),
-            ),
-          ],
+    return EntryForm(
+      formKey: _formKey,
+      title: 'New memory',
+      saveLabel: 'Save memory',
+      accent: AppTheme.memory,
+      onSave: _save,
+      children: [
+        LabeledField(
+          label: 'Who or what is it about?',
+          hint: 'Building gate',
+          emptyError: 'Write who or what this is about',
+          controller: _nameController,
+          autofocus: widget.initialPrompt.isEmpty,
         ),
-      ),
-      bottomSheet: Container(
-        color: AppTheme.backgroundDark.withOpacity(0.9), // slight transparency for overlap feel
-        padding: const EdgeInsets.all(20),
-        child: SizedBox(
-          width: double.infinity,
-          height: 60,
-          child: ElevatedButton.icon(
-            onPressed: _save,
-            icon: const Icon(Icons.save),
-            label: const Text("Save Memory"),
-          ),
+        const SizedBox(height: 24),
+        LabeledField(
+          label: 'What should you remember?',
+          hint: 'Code is 4821, then press #',
+          emptyError: 'Write what to remember',
+          controller: _memoryController,
+          autofocus: widget.initialPrompt.isNotEmpty,
+          isAnswer: true,
         ),
-      ),
-    );
-  }
-}
-
-class _TagChip extends StatelessWidget {
-  final String label;
-  const _TagChip({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceDark,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(color: AppTheme.textSlate300, fontWeight: FontWeight.bold),
-      ),
+        const SizedBox(height: 32),
+        LabelPicker(
+          title: 'Tags',
+          addLabel: 'New tag',
+          options: _tagOptions,
+          selected: _tags,
+          onToggle: (tag) => setState(() => _tags.contains(tag) ? _tags.remove(tag) : _tags.add(tag)),
+          onAdd: (tag) => setState(() {
+            if (!_tagOptions.contains(tag)) _tagOptions.add(tag);
+            _tags.add(tag);
+          }),
+        ),
+      ],
     );
   }
 }

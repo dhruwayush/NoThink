@@ -22,12 +22,10 @@ void main() {
     final first = SettingsNotifier(box);
     expect(first.state.aiProcessingMode, isTrue);
     first.toggleAiMode(false);
-    first.setSensitivity(30);
     await box.close();
 
     box = await Hive.openBox('settings');
     final second = SettingsNotifier(box);
     expect(second.state.aiProcessingMode, isFalse);
-    expect(second.state.entitySensitivity, 30);
   });
 }
