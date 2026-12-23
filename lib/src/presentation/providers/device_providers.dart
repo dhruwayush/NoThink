@@ -1,0 +1,56 @@
+import 'dart:convert';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/services/android_bridge.dart';
+import '../../data/services/reminder_service.dart';
+import '../../data/services/voice_input.dart';
+import '../../domain/models/decision.dart';
+import '../../logic/for_now.dart';
+import 'decision_provider.dart';
+import 'memory_provider.dart';
+
+final androidBridgeProvider = Provider<AndroidBridge>((ref) => AndroidBridge());
+final reminderServiceProvider = Provider<ReminderService>((ref) => ReminderService());
+final voiceInputProvider = Provider<VoiceInput>((ref) => VoiceInput());
+
+/// Replaced in tests.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// The time the screens go by. Refreshed when the app comes back to the front.
+final nowProvider = Provider.autoDispose<DateTime>((ref) => ref.watch(clockProvider)());
+
+/// Decisions for this part of the day that haven't been used yet.
+final forNowProvider = Provider.autoDispose<List<Decision>>((ref) {
+  final decisions = ref.watch(decisionsProvider).valueOrNull ?? const [];
+  return decisionsFor(ref.watch(nowProvider), decisions);
+});
+
+/// The decision to ask "did it work?" about, if any.
+final feedbackProvider = Provider.autoDispose<Decision?>((ref) {
+  final decisions = ref.watch(decisionsProvider).valueOrNull ?? const [];
+  return awaitingFeedback(ref.watch(nowProvider), decisions);
+});
+
+/// Keeps the home screen widget up to date for as long as something watches it.
+final widgetSyncProvider = Provider.autoDispose<void>((ref) {
+  final decisions = ref.watch(decisionsProvider).valueOrNull;
+  if (decisions != null) {
+    ref.read(androidBridgeProvider).updateWidget(widgetJson(ref.watch(nowProvider), decisions)).ignore();
+  }
+});
+
+/// Keeps scheduled notifications up to date for as long as something watches it.
+final reminderSyncProvider = Provider.autoDispose<void>((ref) {
+  final memories = ref.watch(memoriesProvider).valueOrNull;
+  if (memories != null) ref.read(reminderServiceProvider).sync(memories).ignore();
+});
+
+/// The widget's schedule in the form the Android side reads.
+String widgetJson(DateTime now, List<Decision> decisions) => jsonEncode([
+      for (final entry in widgetSchedule(now, decisions))
+        {
+          'from': entry.from.millisecondsSinceEpoch,
+          'items': [
+            for (final d in entry.decisions) {'id': d.id, 'prompt': d.title, 'answer': d.finalChoice},
+          ],
+        },
+    ]);

@@ -67,6 +67,7 @@ class LabeledField extends StatelessWidget {
   final String emptyError;
   final TextEditingController controller;
   final bool autofocus;
+  final ValueChanged<String>? onChanged;
 
   /// Uses the large type that answers are shown in.
   final bool isAnswer;
@@ -78,6 +79,7 @@ class LabeledField extends StatelessWidget {
     required this.emptyError,
     this.hint = '',
     this.autofocus = false,
+    this.onChanged,
     this.isAnswer = false,
   });
 
@@ -94,6 +96,7 @@ class LabeledField extends StatelessWidget {
           TextFormField(
             controller: controller,
             autofocus: autofocus,
+            onChanged: onChanged,
             style: style,
             minLines: 1,
             maxLines: 6,
@@ -107,23 +110,23 @@ class LabeledField extends StatelessWidget {
   }
 }
 
-/// Selectable labels, plus a way to add a new one.
+/// Selectable labels, plus a way to add a new one if [onAdd] is given.
 class LabelPicker extends StatelessWidget {
   final String title;
   final String addLabel;
   final List<String> options;
   final Set<String> selected;
   final ValueChanged<String> onToggle;
-  final ValueChanged<String> onAdd;
+  final ValueChanged<String>? onAdd;
 
   const LabelPicker({
     super.key,
     required this.title,
-    required this.addLabel,
+    this.addLabel = '',
     required this.options,
     required this.selected,
     required this.onToggle,
-    required this.onAdd,
+    this.onAdd,
   });
 
   Future<void> _add(BuildContext context) async {
@@ -148,7 +151,7 @@ class LabelPicker extends StatelessWidget {
     final name = result?.trim() ?? '';
     if (name.isEmpty) return;
     // Reuse an existing label if only its capitals differ.
-    onAdd(options.firstWhere((o) => o.toLowerCase() == name.toLowerCase(), orElse: () => name));
+    onAdd!(options.firstWhere((o) => o.toLowerCase() == name.toLowerCase(), orElse: () => name));
   }
 
   @override
@@ -173,11 +176,12 @@ class LabelPicker extends StatelessWidget {
                 selected: selected.contains(option),
                 onSelected: (_) => onToggle(option),
               ),
-            ActionChip(
-              avatar: const Icon(Icons.add, size: 18, color: AppTheme.textMuted),
-              label: Text(addLabel),
-              onPressed: () => _add(context),
-            ),
+            if (onAdd != null)
+              ActionChip(
+                avatar: const Icon(Icons.add, size: 18, color: AppTheme.textMuted),
+                label: Text(addLabel),
+                onPressed: () => _add(context),
+              ),
           ],
         ),
       ],

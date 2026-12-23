@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../providers/decision_provider.dart';
+import '../providers/device_providers.dart';
 import '../providers/memory_provider.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/common.dart';
@@ -21,6 +22,13 @@ class SettingsScreen extends ConsumerWidget {
       }),
     ));
     if (context.mounted) showMessage(context, 'Copied. Paste it somewhere safe.');
+  }
+
+  Future<void> _addWidget(BuildContext context, WidgetRef ref) async {
+    final offered = await ref.read(androidBridgeProvider).requestAddWidget();
+    if (!offered && context.mounted) {
+      showMessage(context, 'Touch and hold your home screen, tap Widgets, then find NoThink.');
+    }
   }
 
   Future<void> _deleteAll(BuildContext context, WidgetRef ref) async {
@@ -70,7 +78,32 @@ class SettingsScreen extends ConsumerWidget {
                   child: Text(
                     'When on, decision searches send your search text, your 10 most recently used decisions '
                     'and all saved memories to OpenRouter. Other searches may send the search text only. '
-                    'When off, searches never leave this device.',
+                    'When off, NoThink sends nothing.',
+                    style: text.bodyMedium,
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 28),
+              if (ref.watch(androidBridgeProvider).isSupported) ...[
+                _Section(title: 'Home screen', children: [
+                  ListTile(
+                    leading: const Icon(Icons.widgets_outlined),
+                    title: Text('Add the widget', style: text.titleMedium),
+                    subtitle: Text(
+                      'Search, and the decisions for this time of day. Memories are never shown on it.',
+                      style: text.bodyMedium,
+                    ),
+                    onTap: () => _addWidget(context, ref),
+                  ),
+                ]),
+                const SizedBox(height: 28),
+              ],
+              _Section(title: 'Voice', children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    "Tap the microphone to search or save by speaking. Your phone's speech service turns it into text, "
+                    'and may send the recording to Google or Apple to do so.',
                     style: text.bodyMedium,
                   ),
                 ),

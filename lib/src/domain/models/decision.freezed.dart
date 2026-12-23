@@ -19,19 +19,37 @@ mixin _$Decision {
   @JsonKey(name: 'user_id')
   String get userId;
   String get title;
+
+  /// The current answer. It is the only one unless there are [otherChoices].
   @JsonKey(name: 'final_choice')
   String get finalChoice;
+
+  /// Further answers to choose from, in the order they take turns.
+  @JsonKey(name: 'other_choices')
+  List<String> get otherChoices;
+
+  /// Picks the next answer at random instead of taking turns.
+  @JsonKey(name: 'pick_randomly')
+  bool get pickRandomly;
   String? get category;
   @JsonKey(name: 'context_tags')
   List<String> get contextTags;
+
+  /// A `DayPart` name, 'any', or null to go by the words in [title].
   @JsonKey(name: 'time_of_day')
   String? get timeOfDay;
   @JsonKey(name: 'is_default')
   bool get isDefault;
   @JsonKey(name: 'reuse_count')
   int get reuseCount;
+
+  /// From -1 (never works) to 1 (always works), from thumbs up and down.
   @JsonKey(name: 'success_score')
   double get successScore;
+
+  /// The answer that was last used, until it is rated or the question is closed.
+  @JsonKey(name: 'awaiting_feedback_for')
+  String? get awaitingFeedbackFor;
   @JsonKey(name: 'created_at')
   DateTime get createdAt;
   @JsonKey(name: 'last_used_at')
@@ -57,6 +75,10 @@ mixin _$Decision {
             (identical(other.title, title) || other.title == title) &&
             (identical(other.finalChoice, finalChoice) ||
                 other.finalChoice == finalChoice) &&
+            const DeepCollectionEquality()
+                .equals(other.otherChoices, otherChoices) &&
+            (identical(other.pickRandomly, pickRandomly) ||
+                other.pickRandomly == pickRandomly) &&
             (identical(other.category, category) ||
                 other.category == category) &&
             const DeepCollectionEquality()
@@ -69,6 +91,8 @@ mixin _$Decision {
                 other.reuseCount == reuseCount) &&
             (identical(other.successScore, successScore) ||
                 other.successScore == successScore) &&
+            (identical(other.awaitingFeedbackFor, awaitingFeedbackFor) ||
+                other.awaitingFeedbackFor == awaitingFeedbackFor) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
             (identical(other.lastUsedAt, lastUsedAt) ||
@@ -83,18 +107,21 @@ mixin _$Decision {
       userId,
       title,
       finalChoice,
+      const DeepCollectionEquality().hash(otherChoices),
+      pickRandomly,
       category,
       const DeepCollectionEquality().hash(contextTags),
       timeOfDay,
       isDefault,
       reuseCount,
       successScore,
+      awaitingFeedbackFor,
       createdAt,
       lastUsedAt);
 
   @override
   String toString() {
-    return 'Decision(id: $id, userId: $userId, title: $title, finalChoice: $finalChoice, category: $category, contextTags: $contextTags, timeOfDay: $timeOfDay, isDefault: $isDefault, reuseCount: $reuseCount, successScore: $successScore, createdAt: $createdAt, lastUsedAt: $lastUsedAt)';
+    return 'Decision(id: $id, userId: $userId, title: $title, finalChoice: $finalChoice, otherChoices: $otherChoices, pickRandomly: $pickRandomly, category: $category, contextTags: $contextTags, timeOfDay: $timeOfDay, isDefault: $isDefault, reuseCount: $reuseCount, successScore: $successScore, awaitingFeedbackFor: $awaitingFeedbackFor, createdAt: $createdAt, lastUsedAt: $lastUsedAt)';
   }
 }
 
@@ -108,12 +135,15 @@ abstract mixin class $DecisionCopyWith<$Res> {
       @JsonKey(name: 'user_id') String userId,
       String title,
       @JsonKey(name: 'final_choice') String finalChoice,
+      @JsonKey(name: 'other_choices') List<String> otherChoices,
+      @JsonKey(name: 'pick_randomly') bool pickRandomly,
       String? category,
       @JsonKey(name: 'context_tags') List<String> contextTags,
       @JsonKey(name: 'time_of_day') String? timeOfDay,
       @JsonKey(name: 'is_default') bool isDefault,
       @JsonKey(name: 'reuse_count') int reuseCount,
       @JsonKey(name: 'success_score') double successScore,
+      @JsonKey(name: 'awaiting_feedback_for') String? awaitingFeedbackFor,
       @JsonKey(name: 'created_at') DateTime createdAt,
       @JsonKey(name: 'last_used_at') DateTime lastUsedAt});
 }
@@ -134,12 +164,15 @@ class _$DecisionCopyWithImpl<$Res> implements $DecisionCopyWith<$Res> {
     Object? userId = null,
     Object? title = null,
     Object? finalChoice = null,
+    Object? otherChoices = null,
+    Object? pickRandomly = null,
     Object? category = freezed,
     Object? contextTags = null,
     Object? timeOfDay = freezed,
     Object? isDefault = null,
     Object? reuseCount = null,
     Object? successScore = null,
+    Object? awaitingFeedbackFor = freezed,
     Object? createdAt = null,
     Object? lastUsedAt = null,
   }) {
@@ -160,6 +193,14 @@ class _$DecisionCopyWithImpl<$Res> implements $DecisionCopyWith<$Res> {
           ? _self.finalChoice
           : finalChoice // ignore: cast_nullable_to_non_nullable
               as String,
+      otherChoices: null == otherChoices
+          ? _self.otherChoices
+          : otherChoices // ignore: cast_nullable_to_non_nullable
+              as List<String>,
+      pickRandomly: null == pickRandomly
+          ? _self.pickRandomly
+          : pickRandomly // ignore: cast_nullable_to_non_nullable
+              as bool,
       category: freezed == category
           ? _self.category
           : category // ignore: cast_nullable_to_non_nullable
@@ -184,6 +225,10 @@ class _$DecisionCopyWithImpl<$Res> implements $DecisionCopyWith<$Res> {
           ? _self.successScore
           : successScore // ignore: cast_nullable_to_non_nullable
               as double,
+      awaitingFeedbackFor: freezed == awaitingFeedbackFor
+          ? _self.awaitingFeedbackFor
+          : awaitingFeedbackFor // ignore: cast_nullable_to_non_nullable
+              as String?,
       createdAt: null == createdAt
           ? _self.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable
@@ -204,15 +249,20 @@ class _Decision implements Decision {
       @JsonKey(name: 'user_id') required this.userId,
       required this.title,
       @JsonKey(name: 'final_choice') required this.finalChoice,
+      @JsonKey(name: 'other_choices')
+      final List<String> otherChoices = const [],
+      @JsonKey(name: 'pick_randomly') this.pickRandomly = false,
       this.category,
       @JsonKey(name: 'context_tags') final List<String> contextTags = const [],
       @JsonKey(name: 'time_of_day') this.timeOfDay,
       @JsonKey(name: 'is_default') this.isDefault = false,
       @JsonKey(name: 'reuse_count') this.reuseCount = 0,
       @JsonKey(name: 'success_score') this.successScore = 0.0,
+      @JsonKey(name: 'awaiting_feedback_for') this.awaitingFeedbackFor,
       @JsonKey(name: 'created_at') required this.createdAt,
       @JsonKey(name: 'last_used_at') required this.lastUsedAt})
-      : _contextTags = contextTags;
+      : _otherChoices = otherChoices,
+        _contextTags = contextTags;
   factory _Decision.fromJson(Map<String, dynamic> json) =>
       _$DecisionFromJson(json);
 
@@ -223,9 +273,28 @@ class _Decision implements Decision {
   final String userId;
   @override
   final String title;
+
+  /// The current answer. It is the only one unless there are [otherChoices].
   @override
   @JsonKey(name: 'final_choice')
   final String finalChoice;
+
+  /// Further answers to choose from, in the order they take turns.
+  final List<String> _otherChoices;
+
+  /// Further answers to choose from, in the order they take turns.
+  @override
+  @JsonKey(name: 'other_choices')
+  List<String> get otherChoices {
+    if (_otherChoices is EqualUnmodifiableListView) return _otherChoices;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_otherChoices);
+  }
+
+  /// Picks the next answer at random instead of taking turns.
+  @override
+  @JsonKey(name: 'pick_randomly')
+  final bool pickRandomly;
   @override
   final String? category;
   final List<String> _contextTags;
@@ -237,6 +306,7 @@ class _Decision implements Decision {
     return EqualUnmodifiableListView(_contextTags);
   }
 
+  /// A `DayPart` name, 'any', or null to go by the words in [title].
   @override
   @JsonKey(name: 'time_of_day')
   final String? timeOfDay;
@@ -246,9 +316,16 @@ class _Decision implements Decision {
   @override
   @JsonKey(name: 'reuse_count')
   final int reuseCount;
+
+  /// From -1 (never works) to 1 (always works), from thumbs up and down.
   @override
   @JsonKey(name: 'success_score')
   final double successScore;
+
+  /// The answer that was last used, until it is rated or the question is closed.
+  @override
+  @JsonKey(name: 'awaiting_feedback_for')
+  final String? awaitingFeedbackFor;
   @override
   @JsonKey(name: 'created_at')
   final DateTime createdAt;
@@ -281,6 +358,10 @@ class _Decision implements Decision {
             (identical(other.title, title) || other.title == title) &&
             (identical(other.finalChoice, finalChoice) ||
                 other.finalChoice == finalChoice) &&
+            const DeepCollectionEquality()
+                .equals(other._otherChoices, _otherChoices) &&
+            (identical(other.pickRandomly, pickRandomly) ||
+                other.pickRandomly == pickRandomly) &&
             (identical(other.category, category) ||
                 other.category == category) &&
             const DeepCollectionEquality()
@@ -293,6 +374,8 @@ class _Decision implements Decision {
                 other.reuseCount == reuseCount) &&
             (identical(other.successScore, successScore) ||
                 other.successScore == successScore) &&
+            (identical(other.awaitingFeedbackFor, awaitingFeedbackFor) ||
+                other.awaitingFeedbackFor == awaitingFeedbackFor) &&
             (identical(other.createdAt, createdAt) ||
                 other.createdAt == createdAt) &&
             (identical(other.lastUsedAt, lastUsedAt) ||
@@ -307,18 +390,21 @@ class _Decision implements Decision {
       userId,
       title,
       finalChoice,
+      const DeepCollectionEquality().hash(_otherChoices),
+      pickRandomly,
       category,
       const DeepCollectionEquality().hash(_contextTags),
       timeOfDay,
       isDefault,
       reuseCount,
       successScore,
+      awaitingFeedbackFor,
       createdAt,
       lastUsedAt);
 
   @override
   String toString() {
-    return 'Decision(id: $id, userId: $userId, title: $title, finalChoice: $finalChoice, category: $category, contextTags: $contextTags, timeOfDay: $timeOfDay, isDefault: $isDefault, reuseCount: $reuseCount, successScore: $successScore, createdAt: $createdAt, lastUsedAt: $lastUsedAt)';
+    return 'Decision(id: $id, userId: $userId, title: $title, finalChoice: $finalChoice, otherChoices: $otherChoices, pickRandomly: $pickRandomly, category: $category, contextTags: $contextTags, timeOfDay: $timeOfDay, isDefault: $isDefault, reuseCount: $reuseCount, successScore: $successScore, awaitingFeedbackFor: $awaitingFeedbackFor, createdAt: $createdAt, lastUsedAt: $lastUsedAt)';
   }
 }
 
@@ -334,12 +420,15 @@ abstract mixin class _$DecisionCopyWith<$Res>
       @JsonKey(name: 'user_id') String userId,
       String title,
       @JsonKey(name: 'final_choice') String finalChoice,
+      @JsonKey(name: 'other_choices') List<String> otherChoices,
+      @JsonKey(name: 'pick_randomly') bool pickRandomly,
       String? category,
       @JsonKey(name: 'context_tags') List<String> contextTags,
       @JsonKey(name: 'time_of_day') String? timeOfDay,
       @JsonKey(name: 'is_default') bool isDefault,
       @JsonKey(name: 'reuse_count') int reuseCount,
       @JsonKey(name: 'success_score') double successScore,
+      @JsonKey(name: 'awaiting_feedback_for') String? awaitingFeedbackFor,
       @JsonKey(name: 'created_at') DateTime createdAt,
       @JsonKey(name: 'last_used_at') DateTime lastUsedAt});
 }
@@ -360,12 +449,15 @@ class __$DecisionCopyWithImpl<$Res> implements _$DecisionCopyWith<$Res> {
     Object? userId = null,
     Object? title = null,
     Object? finalChoice = null,
+    Object? otherChoices = null,
+    Object? pickRandomly = null,
     Object? category = freezed,
     Object? contextTags = null,
     Object? timeOfDay = freezed,
     Object? isDefault = null,
     Object? reuseCount = null,
     Object? successScore = null,
+    Object? awaitingFeedbackFor = freezed,
     Object? createdAt = null,
     Object? lastUsedAt = null,
   }) {
@@ -386,6 +478,14 @@ class __$DecisionCopyWithImpl<$Res> implements _$DecisionCopyWith<$Res> {
           ? _self.finalChoice
           : finalChoice // ignore: cast_nullable_to_non_nullable
               as String,
+      otherChoices: null == otherChoices
+          ? _self._otherChoices
+          : otherChoices // ignore: cast_nullable_to_non_nullable
+              as List<String>,
+      pickRandomly: null == pickRandomly
+          ? _self.pickRandomly
+          : pickRandomly // ignore: cast_nullable_to_non_nullable
+              as bool,
       category: freezed == category
           ? _self.category
           : category // ignore: cast_nullable_to_non_nullable
@@ -410,6 +510,10 @@ class __$DecisionCopyWithImpl<$Res> implements _$DecisionCopyWith<$Res> {
           ? _self.successScore
           : successScore // ignore: cast_nullable_to_non_nullable
               as double,
+      awaitingFeedbackFor: freezed == awaitingFeedbackFor
+          ? _self.awaitingFeedbackFor
+          : awaitingFeedbackFor // ignore: cast_nullable_to_non_nullable
+              as String?,
       createdAt: null == createdAt
           ? _self.createdAt
           : createdAt // ignore: cast_nullable_to_non_nullable

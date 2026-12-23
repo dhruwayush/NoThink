@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
-import '../screens/add_decision_screen.dart';
-import '../screens/add_memory_screen.dart';
+import '../screens/decision_form_screen.dart';
+import '../screens/memory_form_screen.dart';
 
 /// Centers content and limits its width on large screens.
 class ContentWidth extends StatelessWidget {
@@ -30,7 +30,7 @@ class AddButtons extends StatelessWidget {
       children: [
         Expanded(
           child: OutlinedButton.icon(
-            onPressed: () => open(AddDecisionScreen(initialPrompt: prompt)),
+            onPressed: () => open(DecisionFormScreen(initialPrompt: prompt)),
             icon: const Icon(Icons.call_split, size: 20, color: AppTheme.decision),
             label: const Text('Add decision', textAlign: TextAlign.center),
           ),
@@ -38,7 +38,7 @@ class AddButtons extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: OutlinedButton.icon(
-            onPressed: () => open(AddMemoryScreen(initialPrompt: prompt)),
+            onPressed: () => open(MemoryFormScreen(initialPrompt: prompt)),
             icon: const Icon(Icons.lightbulb_outline, size: 20, color: AppTheme.memory),
             label: const Text('Add memory', textAlign: TextAlign.center),
           ),
@@ -88,5 +88,6 @@ class LoadError extends StatelessWidget {
 void showMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message), duration: const Duration(seconds: 2)));
+    // Longer messages stay up long enough to read.
+    ..showSnackBar(SnackBar(content: Text(message), duration: Duration(seconds: message.length > 40 ? 5 : 2)));
 }

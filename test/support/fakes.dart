@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
+import 'package:nothink/src/data/services/android_bridge.dart';
 import 'package:nothink/src/data/services/open_router_service.dart';
+import 'package:nothink/src/data/services/reminder_service.dart';
+import 'package:nothink/src/data/services/voice_input.dart';
 import 'package:nothink/src/domain/models/context_memory.dart';
 import 'package:nothink/src/domain/models/decision.dart';
 import 'package:nothink/src/domain/repositories/i_context_memory_repository.dart';
@@ -13,12 +17,18 @@ Decision decision(
   bool locked = false,
   int reuseCount = 0,
   DateTime? lastUsedAt,
+  List<String> others = const [],
+  String? timeOfDay,
+  double score = 0,
 }) =>
     Decision(
       id: title,
       userId: 'u',
       title: title,
       finalChoice: choice,
+      otherChoices: others,
+      timeOfDay: timeOfDay,
+      successScore: score,
       category: category,
       isDefault: locked,
       reuseCount: reuseCount,
@@ -26,13 +36,26 @@ Decision decision(
       lastUsedAt: lastUsedAt ?? _date,
     );
 
-ContextMemory memory(String name, String text, {List<String> tags = const []}) => ContextMemory(
+ContextMemory memory(
+  String name,
+  String text, {
+  List<String> tags = const [],
+  DateTime? remindOn,
+  bool yearly = false,
+  int daysBefore = 1,
+  DateTime? remindSetAt,
+}) =>
+    ContextMemory(
       id: name,
       userId: 'u',
       entityType: 'thing',
       entityName: name,
       memory: text,
       tags: tags,
+      remindOn: remindOn,
+      remindYearly: yearly,
+      remindDaysBefore: daysBefore,
+      remindSetAt: remindSetAt,
       createdAt: _date,
     );
 
@@ -99,4 +122,68 @@ class FakeAiService implements OpenRouterService {
     lastHistory = history;
     return 'AI: $query';
   }
+}
+
+class FakeAndroidBridge implements AndroidBridge {
+  LaunchAction? waiting;
+  VoidCallback? _onWaiting;
+  String? widgetJson;
+
+  /// As if the app was opened again, for example from a share menu.
+  void send(LaunchAction action) {
+    waiting = action;
+    _onWaiting!();
+  }
+
+  @override
+  bool get isSupported => true;
+  @override
+  void listen(VoidCallback onWaiting) => _onWaiting = onWaiting;
+  @override
+  Future<LaunchAction?> takeLaunchAction() async {
+    final action = waiting;
+    waiting = null;
+    return action;
+  }
+
+  @override
+  Future<void> updateWidget(String json) async => widgetJson = json;
+  @override
+  Future<bool> requestAddWidget() async => false;
+}
+
+class FakeReminderService implements ReminderService {
+  bool allowed = true;
+  int permissionRequests = 0;
+  List<ContextMemory> synced = [];
+  void Function(String memoryId)? onOpened;
+
+  @override
+  bool get isSupported => true;
+  @override
+  Future<void> listen(void Function(String memoryId) onOpened) async => this.onOpened = onOpened;
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return allowed;
+  }
+
+  @override
+  Future<void> sync(List<ContextMemory> memories) async => synced = memories;
+}
+
+class FakeVoiceInput implements VoiceInput {
+  bool available = true;
+  late void Function(String text) hear;
+  late void Function() finish;
+
+  @override
+  Future<VoiceStart> start({required void Function(String text) onText, required void Function() onStopped}) async {
+    hear = onText;
+    finish = onStopped;
+    return available ? VoiceStart.listening : VoiceStart.unavailable;
+  }
+
+  @override
+  Future<void> stop() async => finish();
 }

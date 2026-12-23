@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/services/open_router_service.dart';
 import '../../logic/intent_detection_service.dart';
+import '../../logic/quick_add.dart';
 import 'decision_provider.dart';
 import 'memory_provider.dart';
 import 'query_provider.dart';
@@ -17,6 +18,8 @@ final aiSuggestionProvider = FutureProvider.autoDispose<String?>((ref) async {
   final aiEnabled = ref.watch(settingsProvider.select((s) => s.aiProcessingMode));
   final query = ref.watch(queryProvider.select((q) => q.trim()));
   if (!aiEnabled || query.isEmpty) return null;
+  // Something being saved isn't a question, and it could be private.
+  if (parseQuickAdd(query) != null) return null;
 
   final intent = IntentDetectionService().detectIntent(query);
   if (intent == UserIntent.recall) return null;

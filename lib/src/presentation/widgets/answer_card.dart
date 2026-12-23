@@ -15,7 +15,11 @@ class AnswerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final facts = [if (item.useCount > 0) 'Used ${item.useCount}×', if (item.isLocked) 'Locked'];
+    final facts = [
+      if (item.choiceCount > 1) '${item.choiceCount} answers',
+      if (item.useCount > 0) 'Used ${item.useCount}×',
+      if (item.isLocked) 'Locked',
+    ];
     return Material(
       color: featured ? AppTheme.surfaceHigh : AppTheme.surface,
       borderRadius: BorderRadius.circular(AppTheme.radius),

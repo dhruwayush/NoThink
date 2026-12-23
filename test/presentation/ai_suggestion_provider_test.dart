@@ -83,6 +83,16 @@ void main() {
     expect(ai.callCount, 0);
   });
 
+  testWidgets('never sends something that is being saved', (tester) async {
+    final ai = FakeAiService(intent: 'DECISION');
+    await start(tester, ai);
+    for (final text in ['salary = a lot', 'my salary is a lot', 'which bank = the blue one']) {
+      type(text);
+      await tester.pump(aiSuggestionDelay * 2);
+    }
+    expect(ai.callCount, 0);
+  });
+
   testWidgets('never sends lookups or single words', (tester) async {
     final ai = FakeAiService(intent: 'DECISION');
     await start(tester, ai);

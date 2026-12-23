@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:nothink/src/core/theme/app_theme.dart';
+import 'package:nothink/src/logic/choices.dart';
+import 'package:nothink/src/data/services/android_bridge.dart';
 import 'package:nothink/src/presentation/providers/ai_suggestion_provider.dart';
+import 'package:nothink/src/presentation/providers/device_providers.dart';
 import 'package:nothink/src/presentation/providers/repositories_provider.dart';
 import 'package:nothink/src/presentation/providers/settings_provider.dart';
 import 'package:nothink/src/presentation/screens/home_screen.dart';
@@ -14,8 +17,16 @@ import '../support/fakes.dart';
 void main() {
   late FakeDecisionRepository decisions;
   late FakeMemoryRepository memories;
+  late FakeAndroidBridge android;
+  late FakeReminderService reminders;
+  late FakeVoiceInput voice;
+  late DateTime now;
 
   setUp(() {
+    android = FakeAndroidBridge();
+    reminders = FakeReminderService();
+    voice = FakeVoiceInput();
+    now = DateTime(2025, 6, 10, 8); // Morning, so "Lunch" isn't due yet
     decisions = FakeDecisionRepository([decision('Lunch', choice: 'Dal', category: 'Food', reuseCount: 2)]);
     memories = FakeMemoryRepository([memory('Gate', '1234')]);
   });
@@ -36,6 +47,10 @@ void main() {
         memoryRepositoryProvider.overrideWithValue(memories),
         settingsProvider.overrideWith((ref) => SettingsNotifier(settings)),
         aiServiceProvider.overrideWithValue(FakeAiService()),
+        androidBridgeProvider.overrideWithValue(android),
+        reminderServiceProvider.overrideWithValue(reminders),
+        voiceInputProvider.overrideWithValue(voice),
+        clockProvider.overrideWithValue(() => now),
       ],
       child: MaterialApp(theme: AppTheme.darkTheme, home: const HomeScreen()),
     ));
@@ -153,7 +168,7 @@ void main() {
       await tap(tester, find.byTooltip('Edit'));
       await tester.enterText(find.byType(TextFormField).at(1), 'Soup');
       await tap(tester, find.byType(Switch));
-      await tap(tester, find.text('Save'));
+      await tap(tester, find.text('Save changes'));
       expect(decisions.items['Lunch']!.finalChoice, 'Soup');
       expect(decisions.items['Lunch']!.isDefault, isTrue);
       expect(find.text('Soup'), findsOneWidget);
@@ -218,6 +233,251 @@ void main() {
     });
   });
 
+  group('quick add', () {
+    testWidgets('"lunch = …" with enter saves a decision', (tester) async {
+      decisions.items.clear();
+      await start(tester);
+      await search(tester, 'dinner = soup or salad');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      final saved = decisions.items.values.single;
+      expect((saved.title, saved.finalChoice, saved.otherChoices.single), ('Dinner', 'soup', 'salad'));
+      expect(find.text('soup'), findsOneWidget); // Back on the list, search cleared
+    });
+
+    testWidgets('a repeated decision gets another answer instead of a copy', (tester) async {
+      await start(tester);
+      await search(tester, 'lunch = Roti');
+      await tap(tester, find.text('Add as another answer'));
+      expect(decisions.items, hasLength(1));
+      expect(decisions.items['Lunch']!.otherChoices, ['Roti']);
+      expect(decisions.items['Lunch']!.finalChoice, 'Dal');
+    });
+
+    testWidgets('a memory is only replaced by the button, never by enter', (tester) async {
+      await start(tester);
+      await search(tester, 'gate = 9999');
+      expect(find.text('This replaces: 1234'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+      expect(memories.items['Gate']!.memory, '1234');
+      await tap(tester, find.text('Replace'));
+      expect(memories.items['Gate']!.memory, '9999');
+      expect(memories.items, hasLength(1));
+    });
+
+    testWidgets('the guessed kind can be changed', (tester) async {
+      await start(tester);
+      await search(tester, 'Rohit = tea');
+      await tap(tester, find.text('Memory'));
+      await tap(tester, find.text('Save'));
+      expect(memories.items.values.last.entityName, 'Rohit');
+      expect(decisions.items, hasLength(1));
+    });
+
+    testWidgets('a birthday gets a yearly reminder', (tester) async {
+      await start(tester);
+      await search(tester, "Rohit's birthday is 4 March");
+      expect(find.text('The day before 4 March, every year'), findsOneWidget);
+      await tap(tester, find.text('Save'));
+      final saved = memories.items.values.last;
+      expect((saved.remindOn, saved.remindYearly, saved.remindDaysBefore), (DateTime(2026, 3, 4), true, 1));
+      expect(reminders.permissionRequests, 1);
+      expect(reminders.synced, contains(saved));
+    });
+
+    testWidgets('says so when notifications are blocked', (tester) async {
+      reminders.allowed = false;
+      await start(tester);
+      await search(tester, "Rohit's birthday is 4 March");
+      await tap(tester, find.text('Save'));
+      expect(memories.items, hasLength(2));
+      expect(find.textContaining("you won't be reminded"), findsOneWidget);
+    });
+  });
+
+  group('voice', () {
+    testWidgets('a spoken question is searched', (tester) async {
+      await start(tester);
+      await tester.tap(find.byTooltip('Speak'));
+      await tester.pump();
+      expect(find.text('Listening…'), findsOneWidget);
+      voice.hear('what is the gate code');
+      voice.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('1234'), findsOneWidget);
+      expect(find.text('Dal'), findsNothing);
+      expect(find.text('Save'), findsNothing);
+    });
+
+    testWidgets('a spoken fact is saved after one tap', (tester) async {
+      await start(tester);
+      await tester.tap(find.byTooltip('Speak'));
+      await tester.pump();
+      voice.hear('locker code is 4821');
+      voice.finish();
+      await tester.pumpAndSettle();
+      expect(memories.items, hasLength(1));
+      await tap(tester, find.text('Save'));
+      expect(memories.items.values.last.memory, '4821');
+    });
+
+    testWidgets('typing takes over from the microphone', (tester) async {
+      await start(tester);
+      await tester.tap(find.byTooltip('Speak'));
+      await tester.pump();
+      voice.hear('lun');
+      await tester.pump();
+      await search(tester, 'gate');
+      voice.hear('lunch');
+      await tester.pumpAndSettle();
+      expect(find.text('1234'), findsOneWidget);
+    });
+
+    testWidgets('explains silence and a missing microphone', (tester) async {
+      await start(tester);
+      await tester.tap(find.byTooltip('Speak'));
+      await tester.pump();
+      voice.finish();
+      await tester.pumpAndSettle();
+      expect(find.textContaining("Didn't catch that"), findsOneWidget);
+      voice.available = false;
+      await tester.tap(find.byTooltip('Speak'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("Voice isn't available"), findsOneWidget);
+      expect(find.byTooltip('Speak'), findsOneWidget);
+    });
+  });
+
+  group('opened from outside', () {
+    testWidgets('shared text becomes a memory', (tester) async {
+      android.waiting = const LaunchAction(LaunchActionType.share, value: 'https://a.in/x?y=1', title: 'Recipe');
+      await start(tester);
+      expect(find.widgetWithText(TextFormField, 'Recipe'), findsOneWidget);
+      await tap(tester, find.text('Save memory'));
+      expect(memories.items.values.last.memory, 'https://a.in/x?y=1');
+    });
+
+    testWidgets('shared text also arrives while the app is open', (tester) async {
+      await start(tester);
+      android.send(const LaunchAction(LaunchActionType.share, value: 'Locker code is 77'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextFormField, 'Locker code'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, '77'), findsOneWidget);
+    });
+
+    testWidgets('the widget opens a decision, the search and the microphone', (tester) async {
+      await start(tester);
+      android.send(const LaunchAction(LaunchActionType.open, value: 'Lunch'));
+      await tester.pumpAndSettle();
+      expect(find.text('Use this'), findsOneWidget);
+      android.send(const LaunchAction(LaunchActionType.search));
+      await tester.pumpAndSettle();
+      expect(find.text('Use this'), findsNothing);
+      expect(tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus, isTrue);
+      android.send(const LaunchAction(LaunchActionType.voice));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Stop listening'), findsOneWidget);
+    });
+
+    testWidgets('a reminder opens its memory, or says it was deleted', (tester) async {
+      await start(tester);
+      reminders.onOpened!('Gate');
+      await tester.pumpAndSettle();
+      expect(find.text('Use this'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      reminders.onOpened!('gone');
+      await tester.pumpAndSettle();
+      expect(find.text('That item has been deleted'), findsOneWidget);
+    });
+
+    testWidgets('the widget is told about changes but never about memories', (tester) async {
+      await start(tester);
+      expect(android.widgetJson, contains('Dal'));
+      expect(android.widgetJson, isNot(contains('1234')));
+      await tap(tester, find.text('Dal'));
+      await tap(tester, find.byTooltip('Delete'));
+      await tap(tester, find.text('Delete'));
+      expect(android.widgetJson, isNot(contains('Dal')));
+    });
+  });
+
+  group('the right answer', () {
+    testWidgets('comes first at its time of day, until it is used', (tester) async {
+      await start(tester);
+      expect(find.text('Right now'), findsNothing);
+      now = DateTime(2025, 6, 10, 12);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(find.text('Right now'), findsOneWidget);
+      await tap(tester, find.text('Dal'));
+      await tap(tester, find.text('Use this'));
+      expect(find.text('Right now'), findsNothing);
+      expect(find.text('Dal'), findsOneWidget);
+    });
+
+    testWidgets('takes turns and asks whether the last one worked', (tester) async {
+      decisions.items['Lunch'] = decision('Lunch', choice: 'Dal', others: ['Roti', 'Rice']);
+      await start(tester);
+      await tap(tester, find.text('Dal'));
+      expect(find.text('Up next'), findsOneWidget);
+      await tap(tester, find.text('Use this'));
+      expect(find.text('Did “Dal” work?'), findsOneWidget);
+      expect(find.text('Roti'), findsOneWidget);
+      expect(find.text('3 answers · Used 1×'), findsOneWidget);
+      await tap(tester, find.byTooltip('It worked'));
+      expect(decisions.items['Lunch']!.successScore, 0.25);
+      expect(find.text('Did “Dal” work?'), findsNothing);
+    });
+
+    testWidgets('can be swapped without using it', (tester) async {
+      decisions.items['Lunch'] = decision('Lunch', choice: 'Dal', others: ['Roti']);
+      await start(tester);
+      await tap(tester, find.text('Dal'));
+      await tap(tester, find.text('Something else'));
+      expect(decisions.items['Lunch']!.finalChoice, 'Roti');
+      expect(decisions.items['Lunch']!.reuseCount, 0);
+    });
+
+    testWidgets('the form handles several answers and the time of day', (tester) async {
+      await start(tester);
+      await tap(tester, find.text('Add decision'));
+      await tester.enterText(find.byType(TextFormField).at(0), 'Dinner');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Soup');
+      for (final extra in ['Salad', 'Mistake', '']) {
+        await tap(tester, find.text('Add another answer'));
+        await tester.enterText(find.byType(TextFormField).last, extra);
+      }
+      await tap(tester, find.byTooltip('Remove answer 3'));
+      await tap(tester, find.text('Surprise me'));
+      expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Evening')).selected, isTrue);
+      await tap(tester, find.text('Evening'));
+      await tap(tester, find.text('Save decision'));
+      final saved = decisions.items.values.last;
+      expect(saved.finalChoice, 'Soup');
+      expect(saved.otherChoices, ['Salad']);
+      expect((saved.pickRandomly, saved.timeOfDay), (true, 'any'));
+    });
+
+    testWidgets('editing a memory can change its tags and add a reminder', (tester) async {
+      memories.items['Passport'] = memory('Passport', 'Expires 12 June 2027', tags: ['Home']);
+      await start(tester);
+      await tap(tester, find.text('Expires 12 June 2027'));
+      await tap(tester, find.byTooltip('Edit'));
+      await tap(tester, find.byType(Switch));
+      await tap(tester, find.text('A week before'));
+      await tap(tester, find.text('Home'));
+      await tap(tester, find.text('Work'));
+      await tap(tester, find.text('Save changes'));
+      final saved = memories.items['Passport']!;
+      expect((saved.remindOn, saved.remindYearly, saved.remindDaysBefore), (DateTime(2027, 6, 12), false, 7));
+      expect(saved.tags, ['Work']);
+      expect(find.text('Reminder: A week before 12 June 2027'), findsOneWidget);
+    });
+  });
+
   testWidgets('the Saved tab filters by kind', (tester) async {
     await start(tester);
     await tap(tester, tab('Saved'));
@@ -243,6 +503,7 @@ void main() {
     addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await start(tester);
     await tap(tester, find.byTooltip('Settings'));
+    await tester.scrollUntilVisible(find.text('Copy all data'), 100, scrollable: find.byType(Scrollable).last);
     await tap(tester, find.text('Copy all data'));
     expect(copied, allOf(contains('"Dal"'), contains('"1234"')));
   });
@@ -256,20 +517,29 @@ void main() {
   ]) {
     testWidgets('every screen fits: $name', (tester) async {
       decisions.items['long'] = decision('What to wear to work when it is raining and there is a client visit',
-          choice: 'Navy blazer, grey trousers and the waterproof shoes by the door', reuseCount: 120, locked: true);
+          choice: 'Navy blazer, grey trousers and the waterproof shoes by the door',
+          others: ['The other blazer'],
+          reuseCount: 120,
+          locked: true);
+      decisions.items['used'] = decision('Breakfast', choice: 'Toast', lastUsedAt: now).used(now);
       await start(tester, size: size, textScale: scale);
       await tap(tester, tab('Saved'));
       await tap(tester, tab('Insights'));
       await tap(tester, tab('Recall'));
       await search(tester, 'zzz');
       await tap(tester, find.text('Add memory'));
+      await tap(tester, find.byType(Switch));
+      await tap(tester, find.text('OK'));
       await tap(tester, find.byType(CloseButton));
       await tap(tester, find.text('Add decision'));
+      await tap(tester, find.text('Add another answer'));
       await tap(tester, find.byType(CloseButton));
+      await search(tester, "Rohit's wedding anniversary is 4 March");
+      await tap(tester, find.text('Save'));
       await search(tester, 'raining');
       await tap(tester, find.textContaining('Navy blazer'));
       await tap(tester, find.byTooltip('Edit'));
-      await tap(tester, find.byTooltip('Cancel editing'));
+      await tap(tester, find.byType(CloseButton));
       await tester.pageBack();
       await tester.pumpAndSettle();
       await tap(tester, find.byTooltip('Settings'));

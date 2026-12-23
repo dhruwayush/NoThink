@@ -15,8 +15,10 @@ class SavedItem {
   /// What the detail screen expects.
   Object get source => decision ?? memory!;
 
+  String get id => decision?.id ?? memory!.id;
   String get prompt => decision?.title ?? memory!.entityName;
   String get answer => decision?.finalChoice ?? memory!.memory;
+  int get choiceCount => 1 + (decision?.otherChoices.length ?? 0);
   bool get isLocked => decision?.isDefault ?? false;
   int get useCount => decision?.reuseCount ?? 0;
   DateTime get createdAt => decision?.createdAt ?? memory!.createdAt;

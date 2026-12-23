@@ -3,6 +3,7 @@ import 'dart:math';
 import '../domain/models/decision.dart';
 import '../domain/models/context_memory.dart';
 import '../domain/models/recall_result.dart';
+import 'choices.dart';
 import 'intent_detection_service.dart';
 import 'search_text.dart';
 
@@ -17,6 +18,7 @@ class RankingService {
   static const _intentBoost = 0.2;
   static const _lockedBoost = 0.25;
   static const _maxReuseBoost = 0.1;
+  static const _maxFeedbackBoost = 0.15;
 
   final _intentService = IntentDetectionService();
 
@@ -36,7 +38,7 @@ class RankingService {
         (d.title, _nameWeight),
         (d.category ?? '', _tagWeight),
         for (final tag in d.contextTags) (tag, _tagWeight),
-        (d.finalChoice, _bodyWeight),
+        for (final choice in d.choices) (choice, _bodyWeight),
       ]);
       if (relevance == 0) continue;
       scored.add((
@@ -44,7 +46,8 @@ class RankingService {
         score: relevance +
             (intent == UserIntent.decision ? _intentBoost : 0) +
             (d.isDefault ? _lockedBoost : 0) +
-            min(d.reuseCount * 0.01, _maxReuseBoost),
+            min(d.reuseCount * 0.01, _maxReuseBoost) +
+            d.successScore * _maxFeedbackBoost,
       ));
     }
 

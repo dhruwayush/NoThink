@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same colors as AppTheme in the Dart code. -->
+<resources>
+    <color name="widget_background">#101922</color>
+    <color name="widget_surface">#263645</color>
+    <color name="widget_text">#EDF2F7</color>
+    <color name="widget_text_muted">#A3B5C7</color>
+</resources>

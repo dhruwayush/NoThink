@@ -13,6 +13,14 @@ abstract class ContextMemory with _$ContextMemory {
     required String memory,
     @Default([]) List<String> tags,
     @Default('medium') String priority,
+
+    /// The date to be reminded about. Only the day counts, not the time.
+    @JsonKey(name: 'remind_on') DateTime? remindOn,
+    @JsonKey(name: 'remind_yearly') @Default(false) bool remindYearly,
+    @JsonKey(name: 'remind_days_before') @Default(1) int remindDaysBefore,
+
+    /// When the reminder was last set or changed.
+    @JsonKey(name: 'remind_set_at') DateTime? remindSetAt,
     @JsonKey(name: 'last_triggered') DateTime? lastTriggered,
     @JsonKey(name: 'created_at') required DateTime createdAt,
   }) = _ContextMemory;

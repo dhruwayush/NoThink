@@ -25,6 +25,18 @@ mixin _$ContextMemory {
   String get memory;
   List<String> get tags;
   String get priority;
+
+  /// The date to be reminded about. Only the day counts, not the time.
+  @JsonKey(name: 'remind_on')
+  DateTime? get remindOn;
+  @JsonKey(name: 'remind_yearly')
+  bool get remindYearly;
+  @JsonKey(name: 'remind_days_before')
+  int get remindDaysBefore;
+
+  /// When the reminder was last set or changed.
+  @JsonKey(name: 'remind_set_at')
+  DateTime? get remindSetAt;
   @JsonKey(name: 'last_triggered')
   DateTime? get lastTriggered;
   @JsonKey(name: 'created_at')
@@ -56,6 +68,14 @@ mixin _$ContextMemory {
             const DeepCollectionEquality().equals(other.tags, tags) &&
             (identical(other.priority, priority) ||
                 other.priority == priority) &&
+            (identical(other.remindOn, remindOn) ||
+                other.remindOn == remindOn) &&
+            (identical(other.remindYearly, remindYearly) ||
+                other.remindYearly == remindYearly) &&
+            (identical(other.remindDaysBefore, remindDaysBefore) ||
+                other.remindDaysBefore == remindDaysBefore) &&
+            (identical(other.remindSetAt, remindSetAt) ||
+                other.remindSetAt == remindSetAt) &&
             (identical(other.lastTriggered, lastTriggered) ||
                 other.lastTriggered == lastTriggered) &&
             (identical(other.createdAt, createdAt) ||
@@ -73,12 +93,16 @@ mixin _$ContextMemory {
       memory,
       const DeepCollectionEquality().hash(tags),
       priority,
+      remindOn,
+      remindYearly,
+      remindDaysBefore,
+      remindSetAt,
       lastTriggered,
       createdAt);
 
   @override
   String toString() {
-    return 'ContextMemory(id: $id, userId: $userId, entityType: $entityType, entityName: $entityName, memory: $memory, tags: $tags, priority: $priority, lastTriggered: $lastTriggered, createdAt: $createdAt)';
+    return 'ContextMemory(id: $id, userId: $userId, entityType: $entityType, entityName: $entityName, memory: $memory, tags: $tags, priority: $priority, remindOn: $remindOn, remindYearly: $remindYearly, remindDaysBefore: $remindDaysBefore, remindSetAt: $remindSetAt, lastTriggered: $lastTriggered, createdAt: $createdAt)';
   }
 }
 
@@ -96,6 +120,10 @@ abstract mixin class $ContextMemoryCopyWith<$Res> {
       String memory,
       List<String> tags,
       String priority,
+      @JsonKey(name: 'remind_on') DateTime? remindOn,
+      @JsonKey(name: 'remind_yearly') bool remindYearly,
+      @JsonKey(name: 'remind_days_before') int remindDaysBefore,
+      @JsonKey(name: 'remind_set_at') DateTime? remindSetAt,
       @JsonKey(name: 'last_triggered') DateTime? lastTriggered,
       @JsonKey(name: 'created_at') DateTime createdAt});
 }
@@ -120,6 +148,10 @@ class _$ContextMemoryCopyWithImpl<$Res>
     Object? memory = null,
     Object? tags = null,
     Object? priority = null,
+    Object? remindOn = freezed,
+    Object? remindYearly = null,
+    Object? remindDaysBefore = null,
+    Object? remindSetAt = freezed,
     Object? lastTriggered = freezed,
     Object? createdAt = null,
   }) {
@@ -152,6 +184,22 @@ class _$ContextMemoryCopyWithImpl<$Res>
           ? _self.priority
           : priority // ignore: cast_nullable_to_non_nullable
               as String,
+      remindOn: freezed == remindOn
+          ? _self.remindOn
+          : remindOn // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
+      remindYearly: null == remindYearly
+          ? _self.remindYearly
+          : remindYearly // ignore: cast_nullable_to_non_nullable
+              as bool,
+      remindDaysBefore: null == remindDaysBefore
+          ? _self.remindDaysBefore
+          : remindDaysBefore // ignore: cast_nullable_to_non_nullable
+              as int,
+      remindSetAt: freezed == remindSetAt
+          ? _self.remindSetAt
+          : remindSetAt // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
       lastTriggered: freezed == lastTriggered
           ? _self.lastTriggered
           : lastTriggered // ignore: cast_nullable_to_non_nullable
@@ -175,6 +223,10 @@ class _ContextMemory implements ContextMemory {
       required this.memory,
       final List<String> tags = const [],
       this.priority = 'medium',
+      @JsonKey(name: 'remind_on') this.remindOn,
+      @JsonKey(name: 'remind_yearly') this.remindYearly = false,
+      @JsonKey(name: 'remind_days_before') this.remindDaysBefore = 1,
+      @JsonKey(name: 'remind_set_at') this.remindSetAt,
       @JsonKey(name: 'last_triggered') this.lastTriggered,
       @JsonKey(name: 'created_at') required this.createdAt})
       : _tags = tags;
@@ -207,6 +259,22 @@ class _ContextMemory implements ContextMemory {
   @override
   @JsonKey()
   final String priority;
+
+  /// The date to be reminded about. Only the day counts, not the time.
+  @override
+  @JsonKey(name: 'remind_on')
+  final DateTime? remindOn;
+  @override
+  @JsonKey(name: 'remind_yearly')
+  final bool remindYearly;
+  @override
+  @JsonKey(name: 'remind_days_before')
+  final int remindDaysBefore;
+
+  /// When the reminder was last set or changed.
+  @override
+  @JsonKey(name: 'remind_set_at')
+  final DateTime? remindSetAt;
   @override
   @JsonKey(name: 'last_triggered')
   final DateTime? lastTriggered;
@@ -244,6 +312,14 @@ class _ContextMemory implements ContextMemory {
             const DeepCollectionEquality().equals(other._tags, _tags) &&
             (identical(other.priority, priority) ||
                 other.priority == priority) &&
+            (identical(other.remindOn, remindOn) ||
+                other.remindOn == remindOn) &&
+            (identical(other.remindYearly, remindYearly) ||
+                other.remindYearly == remindYearly) &&
+            (identical(other.remindDaysBefore, remindDaysBefore) ||
+                other.remindDaysBefore == remindDaysBefore) &&
+            (identical(other.remindSetAt, remindSetAt) ||
+                other.remindSetAt == remindSetAt) &&
             (identical(other.lastTriggered, lastTriggered) ||
                 other.lastTriggered == lastTriggered) &&
             (identical(other.createdAt, createdAt) ||
@@ -261,12 +337,16 @@ class _ContextMemory implements ContextMemory {
       memory,
       const DeepCollectionEquality().hash(_tags),
       priority,
+      remindOn,
+      remindYearly,
+      remindDaysBefore,
+      remindSetAt,
       lastTriggered,
       createdAt);
 
   @override
   String toString() {
-    return 'ContextMemory(id: $id, userId: $userId, entityType: $entityType, entityName: $entityName, memory: $memory, tags: $tags, priority: $priority, lastTriggered: $lastTriggered, createdAt: $createdAt)';
+    return 'ContextMemory(id: $id, userId: $userId, entityType: $entityType, entityName: $entityName, memory: $memory, tags: $tags, priority: $priority, remindOn: $remindOn, remindYearly: $remindYearly, remindDaysBefore: $remindDaysBefore, remindSetAt: $remindSetAt, lastTriggered: $lastTriggered, createdAt: $createdAt)';
   }
 }
 
@@ -286,6 +366,10 @@ abstract mixin class _$ContextMemoryCopyWith<$Res>
       String memory,
       List<String> tags,
       String priority,
+      @JsonKey(name: 'remind_on') DateTime? remindOn,
+      @JsonKey(name: 'remind_yearly') bool remindYearly,
+      @JsonKey(name: 'remind_days_before') int remindDaysBefore,
+      @JsonKey(name: 'remind_set_at') DateTime? remindSetAt,
       @JsonKey(name: 'last_triggered') DateTime? lastTriggered,
       @JsonKey(name: 'created_at') DateTime createdAt});
 }
@@ -310,6 +394,10 @@ class __$ContextMemoryCopyWithImpl<$Res>
     Object? memory = null,
     Object? tags = null,
     Object? priority = null,
+    Object? remindOn = freezed,
+    Object? remindYearly = null,
+    Object? remindDaysBefore = null,
+    Object? remindSetAt = freezed,
     Object? lastTriggered = freezed,
     Object? createdAt = null,
   }) {
@@ -342,6 +430,22 @@ class __$ContextMemoryCopyWithImpl<$Res>
           ? _self.priority
           : priority // ignore: cast_nullable_to_non_nullable
               as String,
+      remindOn: freezed == remindOn
+          ? _self.remindOn
+          : remindOn // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
+      remindYearly: null == remindYearly
+          ? _self.remindYearly
+          : remindYearly // ignore: cast_nullable_to_non_nullable
+              as bool,
+      remindDaysBefore: null == remindDaysBefore
+          ? _self.remindDaysBefore
+          : remindDaysBefore // ignore: cast_nullable_to_non_nullable
+              as int,
+      remindSetAt: freezed == remindSetAt
+          ? _self.remindSetAt
+          : remindSetAt // ignore: cast_nullable_to_non_nullable
+              as DateTime?,
       lastTriggered: freezed == lastTriggered
           ? _self.lastTriggered
           : lastTriggered // ignore: cast_nullable_to_non_nullable

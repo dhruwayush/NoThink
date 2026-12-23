@@ -28,6 +28,9 @@ List<String> queryTerms(String query) {
   return terms.isEmpty ? tokens : terms;
 }
 
+/// Whether [text] has any word other than filler such as "this" or "it".
+bool hasMeaning(String text) => tokenize(text).any((t) => !_fillerWords.contains(t));
+
 /// Words of a stored field. Hyphenated words are found joined or split.
 Set<String> fieldTerms(String text) => {
       ...tokenize(text),
