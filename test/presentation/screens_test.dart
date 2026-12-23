@@ -74,6 +74,10 @@ void main() {
 
     testWidgets('the AI suggestion follows the saved answers', (tester) async {
       await start(tester);
+      await tap(tester, find.byTooltip('Settings'));
+      await tap(tester, find.byType(Switch));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await search(tester, 'what should I have for lunch');
       await tester.pump(aiSuggestionDelay);
       await tester.pumpAndSettle();

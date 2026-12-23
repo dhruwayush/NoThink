@@ -17,15 +17,18 @@ void main() {
     await dir.delete(recursive: true);
   });
 
+  test('AI is off until the user turns it on', () async {
+    expect(SettingsNotifier(await Hive.openBox('settings')).state.aiProcessingMode, isFalse);
+  });
+
   test('settings survive a restart', () async {
     var box = await Hive.openBox('settings');
     final first = SettingsNotifier(box);
-    expect(first.state.aiProcessingMode, isTrue);
-    first.toggleAiMode(false);
+    first.toggleAiMode(true);
     await box.close();
 
     box = await Hive.openBox('settings');
     final second = SettingsNotifier(box);
-    expect(second.state.aiProcessingMode, isFalse);
+    expect(second.state.aiProcessingMode, isTrue);
   });
 }

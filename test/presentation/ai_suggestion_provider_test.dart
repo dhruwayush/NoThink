@@ -27,6 +27,7 @@ void main() {
       memoryRepositoryProvider.overrideWithValue(FakeMemoryRepository([memory('Gate', '1234')])),
     ]);
     addTearDown(container.dispose);
+    container.read(settingsProvider.notifier).toggleAiMode(true);
     container.listen(aiSuggestionProvider, (_, __) {});
   }
 
