@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoThink: save an answer once, get it back without thinking</title>
+<meta name="description" content="An Android app that remembers your everyday decisions and the details you keep forgetting. No account needed.">
+<meta name="theme-color" content="#8FBCFF">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NoThink">
+<meta property="og:description" content="Save an answer once. Get it back without thinking. For Android.">
+<meta property="og:image" content="https://nothink-beta.vercel.app/images/share.png">
+<meta property="og:url" content="https://nothink-beta.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://nothink-beta.vercel.app/">
+<link rel="icon" href="/images/icon-192.png">
+<link rel="apple-touch-icon" href="/images/icon-192.png">
+<link rel="preload" href="/fonts/FamiljenGrotesk-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/demo.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#app">Skip the demo</a>
+
+<main>
+  <section class="ask" id="ask" data-kind="decision">
+    <header class="bar">
+      <a class="name" href="/">NoThink</a>
+      <a href="#get">Get the app</a>
+    </header>
+
+    <div class="intro">
+      <h1>Save an answer once. <br>Get it back without thinking.</h1>
+      <div>
+        <p>NoThink is an Android app for the small decisions you make every day and the details you keep forgetting.</p>
+        <a class="button" href="/download/NoThink-1.2.0.apk" download>Download for Android</a>
+      </div>
+    </div>
+
+    <form class="box" id="box" autocomplete="off">
+      <label for="line">Try it. Ask for something, or save it like <b>rent day = 5th</b></label>
+      <div class="field">
+        <input id="line" type="text" value="lunch" maxlength="80" spellcheck="false" autocapitalize="off" enterkeyhint="go">
+        <button class="button" id="save" type="submit" hidden>Save</button>
+      </div>
+    </form>
+
+    <div class="reply" aria-live="polite">
+      <p class="question" id="question">Lunch</p>
+      <p class="answer" id="answer">Dal</p>
+    </div>
+
+    <div class="next">
+      <p id="note">A decision with three answers.</p>
+      <button class="button quiet" id="other" type="button">Something else</button>
+      <div class="samples" id="samples">
+        <button type="button" data-line="lunch">lunch</button>
+        <button type="button" data-line="gate code">gate code</button>
+        <button type="button" data-line="movie night">movie night</button>
+        <button type="button" data-line="wifi password">wifi password</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="app" id="app">
+    <h2>The same box, in your pocket</h2>
+    <div class="phones">
+      <figure>
+        <figcaption>At lunchtime, lunch is already at the top.</figcaption>
+        <img src="/images/home.webp" width="780" height="1600" alt="NoThink's home screen. Under “Right now” is lunch: dal and rice." loading="lazy">
+      </figure>
+      <figure>
+        <figcaption>Two words bring back the gate code.</figcaption>
+        <img src="/images/search.webp" width="780" height="1600" alt="A search for “gate code” shows 4821." loading="lazy">
+      </figure>
+      <figure>
+        <figcaption>Several answers take turns.</figcaption>
+        <img src="/images/detail.webp" width="780" height="1600" alt="The lunch decision. Dal and rice is the answer now, with rajma and khichdi up next." loading="lazy">
+      </figure>
+    </div>
+  </section>
+
+  <section class="faq">
+    <h2>Before you ask</h2>
+    <dl>
+      <div>
+        <dt>Where is everything kept?</dt>
+        <dd><strong>On your phone.</strong> There's no account and no NoThink server, and search works without the internet. Android's own backup may keep a copy in your Google account.</dd>
+      </div>
+      <div>
+        <dt>What if I have a few favourites?</dt>
+        <dd><strong>They take turns.</strong> Type “lunch = dal or rajma or khichdi”. It can also pick one at random.</dd>
+      </div>
+      <div>
+        <dt>Do I have to open the app?</dt>
+        <dd><strong>No.</strong> A home screen widget shows your answers for this time of day. You can save text from any app's share menu too.</dd>
+      </div>
+      <div>
+        <dt>Will I still forget birthdays?</dt>
+        <dd><strong>It reminds you.</strong> On the day, the day before or a week before. Birthdays repeat every year.</dd>
+      </div>
+      <div>
+        <dt>Can I just say it?</dt>
+        <dd><strong>Yes.</strong> Tap the microphone. Your phone's own speech service turns it into text, and may send the recording to Google to do that.</dd>
+      </div>
+      <div>
+        <dt>What if someone picks up my phone?</dt>
+        <dd><strong>It stays locked.</strong> Turn on the lock in Settings, then open NoThink with your fingerprint, face or phone PIN.</dd>
+      </div>
+      <div>
+        <dt>What if I change phones?</dt>
+        <dd><strong>Take it with you.</strong> Back up to a file and restore it on the new phone. The file isn't encrypted, so keep it somewhere private.</dd>
+      </div>
+      <div>
+        <dt>Is there an iPhone version?</dt>
+        <dd><strong>Android only.</strong> It needs Android 5.0 or newer.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="get" id="get">
+    <div>
+      <h2>Get NoThink</h2>
+      <a class="button" href="/download/NoThink-1.2.0.apk" download>Download for Android</a>
+      <p>Version 1.2.0, 25 MB</p>
+    </div>
+    <ol>
+      <li>Download the file on your phone and open it.</li>
+      <li>NoThink isn't on the Play Store, so Android asks whether your browser may install apps. Allow it.</li>
+      <li>Tap Install. Then save your first answer.</li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <p>This page doesn't track you. What you type in the box never leaves it.</p>
+  <details>
+    <summary>Check the download</summary>
+    <p>SHA-256 of NoThink-1.2.0.apk</p>
+    <code>08f6467b0fa4d3681332e0e928c964c66d483e4a1fc7220fe3dcb714fbb76459</code>
+  </details>
+</footer>
+</body>
+</html>

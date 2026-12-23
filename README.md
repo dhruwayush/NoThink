@@ -1,6 +1,6 @@
 # NoThink
 
-Save decisions and details once, then get them back without thinking. Everything stays on the phone.
+Save decisions and details once, then get them back without thinking. There is no account and no server.
 
 - **One box to search or save.** Type or say `lunch = dal or rajma`, or `gate code is 4821`.
 - **Several answers.** They take turns, or get picked at random.
@@ -19,3 +19,9 @@ cp .env.example .env
 flutter pub get
 flutter test
 ```
+
+## Website
+
+`site/` is the landing page, https://nothink-beta.vercel.app. Vercel deploys it from `main`. It has no build step.
+
+For a new version, replace the APK in `site/download/` and update its name, version, size and checksum in `site/index.html`.
