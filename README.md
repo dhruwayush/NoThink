@@ -4,6 +4,14 @@ A new Flutter project.
 
 ## Getting Started
 
+Create your local config first; the build and tests need the file to exist:
+
+```sh
+cp .env.example .env
+flutter pub get
+flutter test
+```
+
 This project is a starting point for a Flutter application.
 
 A few resources to get you started if this is your first Flutter project:

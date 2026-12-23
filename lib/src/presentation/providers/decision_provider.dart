@@ -24,6 +24,12 @@ class Decisions extends _$Decisions {
     ref.invalidateSelf();
   }
 
+  Future<void> deleteDecision(String id) async {
+    final repo = ref.read(decisionRepositoryProvider);
+    await repo.deleteDecision(id);
+    ref.invalidateSelf();
+  }
+
   Future<void> clearAll() async {
     final repo = ref.read(decisionRepositoryProvider);
     await repo.deleteAll();

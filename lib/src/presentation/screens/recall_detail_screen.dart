@@ -18,6 +18,7 @@ class RecallDetailScreen extends ConsumerStatefulWidget {
 
 class _RecallDetailScreenState extends ConsumerState<RecallDetailScreen> {
   late bool _isEditing;
+  bool _isLocked = false; // Decisions only
   late TextEditingController _titleController;
   late TextEditingController _contentController;
   
@@ -36,6 +37,7 @@ class _RecallDetailScreenState extends ConsumerState<RecallDetailScreen> {
     if (_currentItem is Decision) {
       _titleController = TextEditingController(text: (_currentItem as Decision).title);
       _contentController = TextEditingController(text: (_currentItem as Decision).finalChoice);
+      _isLocked = (_currentItem as Decision).isDefault;
     } else {
       _titleController = TextEditingController(text: (_currentItem as ContextMemory).entityName);
       _contentController = TextEditingController(text: (_currentItem as ContextMemory).memory);
@@ -57,6 +59,7 @@ class _RecallDetailScreenState extends ConsumerState<RecallDetailScreen> {
       final updated = (_currentItem as Decision).copyWith(
         title: newTitle,
         finalChoice: newContent,
+        isDefault: _isLocked,
       );
       await ref.read(decisionsProvider.notifier).updateDecision(updated);
       setState(() => _currentItem = updated);
@@ -92,26 +95,25 @@ class _RecallDetailScreenState extends ConsumerState<RecallDetailScreen> {
 
     if (confirm == true) {
       if (_currentItem is Decision) {
-        // We need a delete method in provider, for now we assume update works or we add delete later.
-        // Wait, we added `deleteAll`, but not `delete(id)`. 
-        // fallback: We will just mark it conceptually deleted or implement delete in repo.
-        // For this step, I'll print generic deleting message as placeholder if specific delete logic is missing.
-        // Actually, let's just close screen for now to simulate.
-      } 
-      // Ideally call ref.read(provider).deleteId(id)
+        await ref.read(decisionsProvider.notifier).deleteDecision((_currentItem as Decision).id);
+      } else {
+        await ref.read(memoriesProvider.notifier).deleteMemory((_currentItem as ContextMemory).id);
+      }
       if (mounted) Navigator.of(context).pop();
     }
   }
 
   Future<void> _markAsUsed() async {
      if (_currentItem is Decision) {
-       final updated = (_currentItem as Decision).copyWith(lastUsedAt: DateTime.now());
+       final decision = _currentItem as Decision;
+       final updated = decision.copyWith(
+         lastUsedAt: DateTime.now(),
+         reuseCount: decision.reuseCount + 1,
+       );
        await ref.read(decisionsProvider.notifier).updateDecision(updated);
-       setState(() => _currentItem = updated);
      } else {
        final updated = (_currentItem as ContextMemory).copyWith(lastTriggered: DateTime.now());
        await ref.read(memoriesProvider.notifier).updateMemory(updated);
-       setState(() => _currentItem = updated);
      }
      if (mounted) {
        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Marked as used")));
@@ -228,6 +230,18 @@ class _RecallDetailScreenState extends ConsumerState<RecallDetailScreen> {
                       style: const TextStyle(fontSize: 18, color: Colors.white, height: 1.5),
                    ),
                  ).animate().fadeIn(delay: 300.ms).slideY(begin: 0.1, end: 0),
+
+             if (_isEditing && isDecision) ...[
+               const SizedBox(height: 16),
+               SwitchListTile(
+                 contentPadding: EdgeInsets.zero,
+                 title: const Text("Lock this decision", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                 subtitle: const Text("Rank it higher when it matches a search", style: TextStyle(color: AppTheme.textSlate400, fontSize: 12)),
+                 value: _isLocked,
+                 onChanged: (v) => setState(() => _isLocked = v),
+                 activeColor: AppTheme.primary,
+               ),
+             ],
 
              const SizedBox(height: 32),
              

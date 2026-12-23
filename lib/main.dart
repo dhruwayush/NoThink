@@ -15,6 +15,7 @@ void main() async {
   await Hive.initFlutter();
   final decisionBox = await Hive.openBox('decisions');
   final memoryBox = await Hive.openBox('context_memories');
+  await Hive.openBox('settings');
 
   // Initialize Supabase
   await SupabaseService().initialize();

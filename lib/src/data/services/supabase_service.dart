@@ -14,7 +14,7 @@ class SupabaseService {
     final url = dotenv.env['SUPABASE_URL'];
     final anonKey = dotenv.env['SUPABASE_ANON_KEY'];
 
-    if (url == null || anonKey == null || url.contains('YOUR_SUPABASE_URL')) {
+    if (url == null || url.isEmpty || anonKey == null || anonKey.isEmpty || url.contains('YOUR_SUPABASE_URL')) {
       // Fallback/Warning if credentials are missing.
       // We don't crash, we just don't init Supabase properly or init with dummy data to avoid runtime crashes
       // but functionality will effectively be "offline".

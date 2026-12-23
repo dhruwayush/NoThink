@@ -50,8 +50,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 children: [
                    SwitchListTile(
                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                     title: const Text("Processing Mode", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                     subtitle: Text("Enable cloud processing output.", style: TextStyle(color: AppTheme.textSlate400, fontSize: 12)),
+                     title: const Text("AI Suggestions", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                     subtitle: Text("Suggest answers when you're making a decision.", style: TextStyle(color: AppTheme.textSlate400, fontSize: 12)),
                      value: settings.aiProcessingMode, 
                      onChanged: (v) => notifier.toggleAiMode(v),
                      activeColor: AppTheme.primary,
@@ -91,7 +91,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Text("Local mode keeps data strictly on-device. AI mode sends anonymized vectors to the cloud.", style: TextStyle(color: AppTheme.textSlate400, fontSize: 12)),
+              child: Text("When on, decision searches send your search text, your 10 most recently used decisions and all saved memories to OpenRouter. Other searches may send the search text only. When off, searches never leave this device.", style: TextStyle(color: AppTheme.textSlate400, fontSize: 12)),
             ),
 
             const SizedBox(height: 32),

@@ -19,6 +19,7 @@ class _AddDecisionScreenState extends ConsumerState<AddDecisionScreen> {
   // Tag state (Mocked for UI as per design)
   final List<String> _tags = ["Food", "Work", "Health"];
   String _selectedTag = "Food";
+  bool _isLocked = false;
 
   void _save() {
     if (_titleController.text.isEmpty || _choiceController.text.isEmpty) return;
@@ -29,6 +30,7 @@ class _AddDecisionScreenState extends ConsumerState<AddDecisionScreen> {
       title: _titleController.text,
       finalChoice: _choiceController.text,
       category: _selectedTag,
+      isDefault: _isLocked,
       createdAt: DateTime.now(),
       lastUsedAt: DateTime.now(),
     );
@@ -231,12 +233,12 @@ class _AddDecisionScreenState extends ConsumerState<AddDecisionScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text("Lock this decision", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                          Text("Always apply this rule automatically", style: TextStyle(color: AppTheme.textSlate400, fontSize: 12)),
+                          Text("Rank it higher when it matches a search", style: TextStyle(color: AppTheme.textSlate400, fontSize: 12)),
                         ],
                       ),
                       Switch(
-                        value: true, 
-                        onChanged: (v) {},
+                        value: _isLocked,
+                        onChanged: (v) => setState(() => _isLocked = v),
                         activeColor: AppTheme.primary,
                         activeTrackColor: AppTheme.surfaceDark,
                       ),

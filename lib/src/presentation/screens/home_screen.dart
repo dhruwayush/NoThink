@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/theme/app_theme.dart';
 import '../providers/ranking_provider.dart';
+import '../providers/ai_suggestion_provider.dart';
 import '../providers/query_provider.dart';
 import '../providers/decision_provider.dart';
 import '../providers/memory_provider.dart';
@@ -31,6 +32,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final query = ref.watch(queryProvider);
     final recallResultsAsync = ref.watch(rankingProvider);
+    // While loading, the value still belongs to the previous search, so hide it.
+    final suggestionAsync = ref.watch(aiSuggestionProvider);
+    final suggestion = suggestionAsync.isLoading ? null : suggestionAsync.valueOrNull;
 
     // Determine data for "Recent Recalls"
     final decisions = ref.watch(decisionsProvider).valueOrNull ?? [];
@@ -145,7 +149,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               Expanded(
                 child: query.isEmpty 
                   ? _buildLandingContent(context, recents)
-                  : _buildSearchResults(context, recallResultsAsync),
+                  : _buildSearchResults(context, recallResultsAsync, suggestion),
               ),
             ],
           ),
@@ -256,9 +260,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildSearchResults(BuildContext context, AsyncValue<List<RecallResult>> resultsAsync) {
+  Widget _buildSearchResults(BuildContext context, AsyncValue<List<RecallResult>> resultsAsync, String? suggestion) {
     return resultsAsync.when(
-      data: (results) {
+      skipLoadingOnReload: true, // Keep showing results while typing
+      data: (localResults) {
+        final results = [
+          if (suggestion != null) RecallResult.valSuggestion(suggestion),
+          ...localResults,
+        ];
         if (results.isEmpty) {
           return Center(
             child: Column(

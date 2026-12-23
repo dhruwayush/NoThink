@@ -15,7 +15,6 @@ class Ranking extends _$Ranking {
     final decisions = await ref.watch(decisionsProvider.future);
     final memories = await ref.watch(memoriesProvider.future);
     
-    final service = RankingService();
-    return await service.rank(query: query, decisions: decisions, memories: memories);
+    return RankingService().rank(query: query, decisions: decisions, memories: memories);
   }
 }

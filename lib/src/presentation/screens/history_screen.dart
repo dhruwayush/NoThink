@@ -101,6 +101,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
                       subtitle: isDecision ? (item as Decision).finalChoice : (item as ContextMemory).memory,
                       time: DateFormat('MMM d, h:mm a').format(isDecision ? (item as Decision).createdAt : (item as ContextMemory).createdAt),
                       isDecision: isDecision,
+                      reuseCount: isDecision ? item.reuseCount : 0,
                     ).animate().fadeIn(duration: 300.ms, delay: (50 * index).ms).slideY(begin: 0.1, end: 0),
                   );
                 },
@@ -154,6 +155,7 @@ class _HistoryCard extends StatelessWidget {
   final String subtitle;
   final String time;
   final bool isDecision;
+  final int reuseCount;
 
   const _HistoryCard({
     required this.icon,
@@ -161,6 +163,7 @@ class _HistoryCard extends StatelessWidget {
     required this.subtitle,
     required this.time,
     required this.isDecision,
+    required this.reuseCount,
   });
 
   @override
@@ -201,11 +204,11 @@ class _HistoryCard extends StatelessWidget {
                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                    children: [
                      Expanded(child: Text(subtitle, style: TextStyle(color: isDecision ? AppTheme.primary : AppTheme.textSlate300, fontSize: 14))),
-                     if (isDecision)
+                     if (reuseCount > 0)
                        Container(
                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                          decoration: BoxDecoration(color: AppTheme.primary.withOpacity(0.1), borderRadius: BorderRadius.circular(4), border: Border.all(color: AppTheme.primary.withOpacity(0.2))),
-                         child: const Row(children: [Icon(Icons.replay, size: 10, color: AppTheme.primary), SizedBox(width: 2), Text("2x", style: TextStyle(fontSize: 8, color: AppTheme.primary, fontWeight: FontWeight.bold))]),
+                         child: Row(children: [const Icon(Icons.replay, size: 10, color: AppTheme.primary), const SizedBox(width: 2), Text("${reuseCount}x", style: const TextStyle(fontSize: 8, color: AppTheme.primary, fontWeight: FontWeight.bold))]),
                        )
                    ],
                  )
