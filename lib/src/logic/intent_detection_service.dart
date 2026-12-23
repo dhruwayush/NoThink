@@ -1,4 +1,4 @@
-import '../data/services/open_router_service.dart';
+import 'search_text.dart';
 
 enum UserIntent {
   decision, // User wants to make a choice (What should I eat?)
@@ -6,52 +6,23 @@ enum UserIntent {
   ambiguous // Unclear, search everything
 }
 
+/// Guesses what a search is for, on the device and without any network call.
 class IntentDetectionService {
-  final _aiService = OpenRouterService();
+  static const _decisionStarts = {'which', 'pick', 'choose'};
+  static const _recallStarts = {'who', 'whose', 'where'};
+  static const _recallWords = {'password', 'passwords', 'code', 'codes', 'wifi', 'detail', 'details', 'pin', 'pins'};
 
-  Future<String?> getRecommendation(String query, List<Map<String, dynamic>> history, List<Map<String, dynamic>> memories) async {
-    return _aiService.getDecisionRecommendation(query, history, memories);
-  }
+  UserIntent detectIntent(String query) {
+    // Whole words only, so "shopping" isn't mistaken for a "pin" lookup.
+    final words = tokenize(query.replaceAll('-', ''));
+    if (words.isEmpty) return UserIntent.ambiguous;
 
-  Future<UserIntent> detectIntent(String query) async {
-    if (query.isEmpty) return UserIntent.ambiguous;
+    final startsLikeDecision = _decisionStarts.contains(words.first) ||
+        (words.length > 1 && words.first == 'what' && (words[1] == 'should' || words[1] == 'to'));
+    if (startsLikeDecision || words.contains('decision')) return UserIntent.decision;
 
-    final lowerQuery = query.toLowerCase().trim();
+    if (_recallStarts.contains(words.first) || words.any(_recallWords.contains)) return UserIntent.recall;
 
-    // 1. Fast Local Heuristics (Regex/Keywords)
-    // Priority: Explicit triggers are usually correct and much faster than AI.
-    
-    // Explicit Decision Triggers
-    if (lowerQuery.startsWith("what should") ||
-        lowerQuery.startsWith("which") ||
-        lowerQuery.startsWith("pick") ||
-        lowerQuery.startsWith("choose") ||
-        lowerQuery.contains("decision")) {
-      return UserIntent.decision;
-    }
-
-    // Explicit Recall Triggers
-    if (lowerQuery.startsWith("who") ||
-        lowerQuery.startsWith("where") ||
-        lowerQuery.contains("password") ||
-        lowerQuery.contains("code") ||
-        lowerQuery.contains("wifi") ||
-        lowerQuery.contains("detail") ||
-        lowerQuery.contains("pin")) {
-      return UserIntent.recall;
-    }
-    
-    // If local check is Ambiguous, Ask AI
-    if (query.trim().split(' ').length > 1) {
-       final aiResult = await _aiService.classifyIntent(query);
-       
-       if (aiResult != null) {
-         if (aiResult == 'DECISION') return UserIntent.decision;
-         if (aiResult == 'RECALL') return UserIntent.recall;
-       }
-    }
-
-    // Default or Fallback
     return UserIntent.ambiguous;
   }
 }

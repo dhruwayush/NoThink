@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Search, and your decisions for this time of day</string>
+    <string name="widget_search">Search or save</string>
+    <string name="widget_voice">Speak</string>
+    <string name="widget_empty">Your decisions show up here once you save some.</string>
+</resources>

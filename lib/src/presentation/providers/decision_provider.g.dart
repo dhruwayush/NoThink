@@ -6,7 +6,7 @@ part of 'decision_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$decisionsHash() => r'9abf930bb312922f4f2c6374c07763faeef595fb';
+String _$decisionsHash() => r'd61da857c7f5c77fa33708f1a8c7311a081e6bf2';
 
 /// See also [Decisions].
 @ProviderFor(Decisions)

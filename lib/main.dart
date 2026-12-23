@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'src/core/theme/app_theme.dart';
-import 'src/presentation/screens/home_screen.dart';
+import 'src/app.dart';
 import 'src/data/services/supabase_service.dart';
 import 'src/data/repositories/hive_decision_repository.dart';
 import 'src/data/repositories/hive_context_memory_repository.dart';
@@ -15,6 +14,7 @@ void main() async {
   await Hive.initFlutter();
   final decisionBox = await Hive.openBox('decisions');
   final memoryBox = await Hive.openBox('context_memories');
+  await Hive.openBox('settings');
 
   // Initialize Supabase
   await SupabaseService().initialize();
@@ -30,18 +30,4 @@ void main() async {
   ]);
   
   runApp(const ProviderScope(child: NoThinkApp()));
-}
-
-class NoThinkApp extends StatelessWidget {
-  const NoThinkApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'NoThink',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.darkTheme,
-      home: const HomeScreen(),
-    );
-  }
 }

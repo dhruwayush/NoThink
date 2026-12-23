@@ -6,7 +6,7 @@ part of 'ranking_provider.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$rankingHash() => r'4f460e704ac6c494e4b2341f2a5991d4471260b5';
+String _$rankingHash() => r'af58aedc62fdb030744a8082df1d0a08002d503d';
 
 /// See also [Ranking].
 @ProviderFor(Ranking)

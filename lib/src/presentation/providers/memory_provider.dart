@@ -18,9 +18,23 @@ class Memories extends _$Memories {
     ref.invalidateSelf();
   }
 
+  Future<void> addAll(List<ContextMemory> memories) async {
+    final repo = ref.read(memoryRepositoryProvider);
+    for (final memory in memories) {
+      await repo.saveMemory(memory);
+    }
+    ref.invalidateSelf();
+  }
+
   Future<void> updateMemory(ContextMemory memory) async {
     final repo = ref.read(memoryRepositoryProvider);
     await repo.updateMemory(memory);
+    ref.invalidateSelf();
+  }
+
+  Future<void> deleteMemory(String id) async {
+    final repo = ref.read(memoryRepositoryProvider);
+    await repo.deleteMemory(id);
     ref.invalidateSelf();
   }
 
