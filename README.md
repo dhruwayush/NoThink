@@ -24,4 +24,6 @@ flutter test
 
 `site/` is the landing page, https://nothink-beta.vercel.app. Vercel deploys it from `main`. It has no build step.
 
+The page's words and tone follow the product's motto, “Think less. Live more.” The film in `site/film/` comes in a wide and a tall cut; phones held upright get the tall one.
+
 For a new version, replace the APK in `site/download/` and update its name, version, size and checksum in `site/index.html`.
